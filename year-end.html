@@ -23,7 +23,7 @@
   h2 { font-weight:400; font-size:clamp(26px,4vw,34px); line-height:1.15; }
 
   .topbar { position:fixed; top:0; left:0; right:0; height:1px; background:var(--line); z-index:10; }
-  .topbar i { display:block; height:1px; width:0; background:var(--ink); transition:width .5s ease; }
+  .topbar i { display:block; height:1px; width:0; background:var(--me); }
 
   main { max-width:720px; margin:0 auto; padding:72px 24px 120px; }
   .lede { color:var(--muted); font-size:18px; max-width:600px; }
@@ -386,7 +386,6 @@
       if (ok) done++;
     });
     if (rated) done++;
-    $('barfill').style.width = (done / (SECTIONS.length + 1) * 100) + '%';
     save();
   }
 
@@ -514,6 +513,12 @@
       $('form').hidden = false;
     }
   })();
+
+  // top line fills as they scroll
+  const updBar = () => { const m = document.documentElement.scrollHeight - innerHeight; $('barfill').style.width = (m > 0 ? Math.min(100, scrollY / m * 100) : 0) + '%'; };
+  addEventListener('scroll', updBar, { passive:true }); addEventListener('resize', updBar);
+  new ResizeObserver(updBar).observe(document.body);
+  updBar();
 
   // ───────── the issue: hidden until you open the page with #reveal ─────────
   const ORDER = [].concat(...SECTIONS.map(s => s.keys), 'rate');
