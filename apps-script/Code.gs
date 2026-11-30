@@ -1,0 +1,79 @@
+// Da Biddies year-end backend. Photos are saved to a Drive folder and shared by link; the sheet stores their file ids.
+const KEYS = ['best', 'unbelievable', 'learned', 'glad_over', 'best_media', 'most_used', 'mvp', 'fav_memory', 'want_2027', 'rate', 'rate_why', 'ask_group'];
+const HEADERS = ['timestamp', 'name'].concat(KEYS, KEYS.map(k => 'photo_' + k), ['extra_photos']);
+const FOLDER = 'Da Biddies 2026';
+
+function sheet_() {
+  // Works bound to a Sheet or standalone: a standalone script creates its own Sheet once.
+  const props = PropertiesService.getScriptProperties();
+  let ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    const id = props.getProperty('SHEET_ID');
+    ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create('Da Biddies 2026 responses');
+    props.setProperty('SHEET_ID', ss.getId());
+  }
+  const sh = ss.getSheetByName('responses') || ss.insertSheet('responses');
+  // Keep the header row in sync with HEADERS (safe: rows are matched by name, not position).
+  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+  return sh;
+}
+
+function folder_() {
+  const it = DriveApp.getFoldersByName(FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);
+}
+
+function savePhoto_(dataUrl, label) {
+  const m = /^data:(image\/[a-z+.-]+);base64,(.+)$/i.exec(dataUrl || '');
+  if (!m) return '';
+  const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], label + '.jpg');
+  const file = folder_().createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getId();
+}
+
+// Saves a list of photos, returns comma-separated Drive ids.
+function savePhotos_(list, label, max) {
+  return (list || []).slice(0, max).map((u, i) => savePhoto_(u, label + '_' + i)).filter(Boolean).join(',');
+}
+
+// One row per person. Resubmitting replaces text; photos are only replaced if new ones are sent.
+function doPost(e) {
+  const d = JSON.parse(e.postData.contents);
+  const name = String(d.name || '').slice(0, 40);
+  if (!name) return ContentService.createTextOutput('no name');
+  const sh = sheet_();
+  const names = sh.getRange(1, 2, sh.getLastRow(), 1).getValues().flat();
+  const at = names.indexOf(name);
+  const old = at > 0 ? sh.getRange(at + 1, 1, 1, HEADERS.length).getValues()[0] : [];
+  const prev = h => old[HEADERS.indexOf(h)] || '';
+
+  const photos = d.photos || {};
+  const row = HEADERS.map(h => {
+    if (h === 'timestamp') return new Date();
+    if (h === 'name') return name;
+    if (KEYS.indexOf(h) >= 0) return String(d[h] || '').slice(0, 1500);
+    if (h === 'extra_photos') return savePhotos_(d.extra, name + '_extra', 12) || prev(h);
+    const k = h.replace('photo_', '');
+    return savePhotos_(photos[k], name + '_' + k, 4) || prev(h);
+  });
+  if (at > 0) sh.getRange(at + 1, 1, 1, HEADERS.length).setValues([row]);
+  else sh.appendRow(row);
+  return ContentService.createTextOutput('ok');
+}
+
+// The issue page reads this.
+function doGet() {
+  const [head, ...rows] = sheet_().getDataRange().getValues();
+  const out = rows.map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Run once from the editor: creates the Sheet and Drive folder and triggers the permission prompt.
+function setup() { sheet_(); folder_(); }
+
+// Run from the editor to wipe test answers (keeps the header row).
+function resetResponses() {
+  const sh = sheet_();
+  if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+}

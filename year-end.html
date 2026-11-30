@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Da Biddies 2026 Year-End Issue</title>
+<link rel="icon" type="image/jpeg" href="assets/images/favicon.jpg">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:#faf9f6; --ink:#111110; --muted:#77746c; --line:#e0ddd5; --me:#111110;
+    --display:Georgia,'Times New Roman',serif; --label:'Helvetica Neue',Helvetica,Arial,sans-serif;
+  }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg); color:var(--ink); font-family:var(--display); line-height:1.55; min-height:100vh; }
+  [hidden] { display:none !important; }
+  .label { font:12px/1.3 var(--label); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  h1 { font-weight:400; font-size:clamp(36px,6vw,56px); line-height:1.08; letter-spacing:-.01em; margin-bottom:18px; }
+  h2 { font-weight:400; font-size:clamp(26px,4vw,34px); line-height:1.15; }
+
+  .topbar { position:fixed; top:0; left:0; right:0; height:1px; background:var(--line); z-index:10; }
+  .topbar i { display:block; height:1px; width:0; background:var(--ink); transition:width .5s ease; }
+
+  main { max-width:720px; margin:0 auto; padding:72px 24px 120px; }
+  .lede { color:var(--muted); font-size:18px; max-width:600px; }
+
+  /* group photo picker */
+  .group { position:relative; margin-top:32px; max-width:420px; line-height:0; box-shadow:0 0 0 1px var(--line); }
+  .group .inner { position:relative; }
+  .group img { width:100%; display:block; }
+  .group .bw { filter:grayscale(1); }
+  .group .col { position:absolute; inset:0; clip-path:ellipse(0% 0% at 50% 50%); transition:clip-path .55s ease; }
+  .hot { position:absolute; background:none; border:1px solid transparent; border-radius:50%; padding:0; cursor:pointer; }
+  .hot:focus-visible { border-color:var(--ink); }
+  .group.locked .hot { pointer-events:none; }
+
+  .hello { position:relative; display:flex; align-items:baseline; gap:10px; margin-top:22px; max-width:420px; font-size:34px; line-height:1.2; }
+  .hello input { flex:1; min-width:0; font:inherit; color:var(--me); background:transparent; border:0; border-bottom:1px solid var(--ink); border-radius:0; padding:4px 0; outline:none; }
+  .hello input:focus-visible { border-bottom-color:var(--me); }
+  .hello input::placeholder { color:var(--muted); opacity:.5; }
+  .caret { align-self:center; background:none; border:0; color:var(--ink); cursor:pointer; padding:8px 0 8px 6px; line-height:0; }
+  .caret:focus-visible { outline:1px solid var(--ink); outline-offset:2px; }
+  .menu { position:absolute; right:0; top:100%; margin-top:6px; z-index:5; list-style:none; background:var(--bg); border:1px solid var(--ink); min-width:170px; font-size:20px; }
+  .menu li { padding:10px 16px; cursor:pointer; }
+  .menu li:hover, .menu li:focus-visible { background:var(--ink); color:var(--bg); outline:none; }
+
+  .nav { display:flex; align-items:center; gap:10px; margin-top:30px; flex-wrap:wrap; }
+  .btn { font:12px/1 var(--label); letter-spacing:.14em; text-transform:uppercase; color:var(--ink); background:transparent; border:1px solid var(--ink); padding:15px 26px; cursor:pointer; transition:background .2s,color .2s; }
+  .btn:hover { background:var(--ink); color:var(--bg); }
+  .btn.main { background:var(--ink); color:var(--bg); }
+  .btn.main:hover { opacity:.85; }
+  .btn:disabled { opacity:.35; cursor:default; }
+  .btn:focus-visible, .qhead:focus-visible, .addph:focus-within { outline:1px solid var(--ink); outline-offset:3px; }
+
+  /* the long form */
+  #form { margin-top:40px; }
+  .sec { margin-top:80px; }
+  .sec-head { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:6px; }
+  .sec-head .label { transition:color .3s; }
+  .sec-head .label.ok { color:#2e9d4f; }
+  .qrow { margin-top:12px; border:1px solid var(--line); transition:border-color .2s, opacity .2s; }
+  .qrow.open { border-color:var(--ink); }
+  .qhead { display:flex; justify-content:space-between; align-items:center; gap:16px; width:100%; text-align:left; font:inherit; font-size:20px; line-height:1.3; color:var(--ink); background:none; border:0; padding:18px 20px; cursor:pointer; }
+  .qhead .pm { font:18px var(--label); color:var(--muted); flex:none; }
+  .qhead:disabled { opacity:.35; cursor:default; }
+  .qbody { padding:0 20px 22px; }
+
+  textarea { font:inherit; font-size:19px; color:var(--ink); background:transparent; border:0; border-bottom:1px solid var(--ink); padding:8px 0; border-radius:0; outline:none; resize:none; width:100%; min-height:3.2em; }
+  textarea:focus-visible { border-bottom-color:var(--me); }
+  textarea::placeholder { color:var(--muted); opacity:.6; }
+
+  .photos { margin-top:20px; }
+  .addph { display:inline-block; font:12px/1 var(--label); letter-spacing:.14em; text-transform:uppercase; color:var(--ink); cursor:pointer; border:1px solid var(--line); padding:12px 16px; }
+  .addph:hover { border-color:var(--ink); }
+  .addph input { position:absolute; opacity:0; width:0; height:0; }
+  .thumbs { display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; }
+  .thumb { position:relative; width:88px; height:88px; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb button { position:absolute; top:-6px; right:-6px; width:22px; height:22px; background:var(--bg); border:1px solid var(--ink); color:var(--ink); font:13px/20px Arial; cursor:pointer; border-radius:50%; padding:0; }
+
+  /* slider */
+  .rnum { font-size:84px; line-height:1; color:var(--me); margin:18px 0 4px; min-height:84px; }
+  .rnum small { font:12px var(--label); letter-spacing:.14em; color:var(--muted); margin-left:8px; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:32px; background:transparent; cursor:pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height:1px; background:var(--ink); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:24px; border-radius:50%; background:var(--me); border:1px solid var(--ink); margin-top:-12px; }
+  input[type=range]::-moz-range-track { height:1px; background:var(--ink); }
+  input[type=range]::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:var(--me); border:1px solid var(--ink); }
+  input[type=range].untouched::-webkit-slider-thumb { background:var(--bg); }
+  input[type=range].untouched::-moz-range-thumb { background:var(--bg); }
+  input[type=range]:focus-visible { outline:1px solid var(--ink); outline-offset:4px; }
+  .ticks { display:flex; justify-content:space-between; padding:0 9px; font:12px var(--label); color:var(--muted); }
+  .followup { margin-top:34px; }
+  .followup .label { display:block; margin-bottom:6px; }
+
+  #status { min-height:1.4em; margin-top:16px; color:var(--muted); font-size:15px; }
+  #s-done { padding-top:8vh; }
+
+  /* letter → fold in three → envelope */
+  #mail { position:fixed; inset:0; z-index:50; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; opacity:0; visibility:hidden; transition:opacity .5s, visibility .5s; }
+  #mail.on { opacity:1; visibility:visible; }
+  .stage { position:relative; width:260px; height:440px; }
+  .letter { position:absolute; left:20px; top:0; width:220px; height:270px; z-index:2; transition:transform .9s cubic-bezier(.5,0,.25,1); }
+  .pn { position:absolute; left:0; width:220px; height:90px; background-color:#fff; border:1px solid #cfcbc0;
+        background-image:repeating-linear-gradient(#fff 0 17px,#ebe8df 17px 18px);
+        transform:perspective(900px) rotateX(0deg); transition:transform .8s ease; }
+  .p1 { top:0; transform-origin:50% 100%; z-index:3; background-image:repeating-linear-gradient(#fff 0 17px,#ebe8df 17px 18px); }
+  .p2 { top:90px; z-index:1; }
+  .p3 { top:180px; transform-origin:50% 0; z-index:2; }
+  #mail.f1 .p3 { transform:perspective(900px) rotateX(180deg); }
+  #mail.f2 .p1 { transform:perspective(900px) rotateX(-180deg); }
+  #mail.in .letter { transform:translateY(195px); }
+
+  .env-back { position:absolute; left:0; top:270px; width:260px; height:170px; background:#e4e0d4; border:1px solid #cfcbc0; z-index:1; }
+  .env-front { position:absolute; left:0; top:270px; width:260px; height:170px; z-index:3; filter:drop-shadow(0 0 0 #cfcbc0); }
+  .env-front i { display:block; width:100%; height:100%; background:#efece3; clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%); }
+  .env-front::before { content:""; position:absolute; inset:0; background:#cfcbc0; clip-path:polygon(0 0,50% 55%,100% 0,100% 1px,50% calc(55% + 1px),0 1px); }
+  .flap { position:absolute; left:0; top:270px; width:260px; height:94px; z-index:0; transform-origin:50% 0; transform:perspective(900px) rotateX(180deg); transition:transform .8s ease; }
+  .flap i { display:block; width:100%; height:100%; background:#e9e5da; clip-path:polygon(0 0,100% 0,50% 100%); }
+  #mail.shut .flap { transform:perspective(900px) rotateX(0deg); z-index:4; }
+  .seal { position:absolute; left:50%; top:363px; width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:50%; background:var(--me); z-index:5; transform:scale(0); transition:transform .4s cubic-bezier(.3,1.6,.5,1); }
+  #mail.sealed .seal { transform:scale(1); }
+  #mailnote { margin-top:18px; min-height:1.4em; }
+
+  /* the issue (shown only at #reveal) */
+  #issue { display:none; margin-top:96px; }
+  #issue.on { display:block; }
+  .iq { margin-top:56px; }
+  .iq h3 { font-weight:400; font-size:clamp(24px,3.6vw,32px); margin-bottom:16px; }
+  .answers { display:grid; gap:12px; }
+  .ans { padding:18px 22px; border:1px solid var(--line); }
+  .ans p { font-size:18px; margin-top:4px; }
+  .ans .big { font-size:44px; color:var(--ink); line-height:1; margin-top:6px; }
+  .ans .imgs { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  .ans .imgs img { max-height:280px; max-width:100%; display:block; }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; }
+  .gallery img { width:100%; aspect-ratio:1; object-fit:cover; display:block; }
+
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+
+  /* intro fits one phone screen */
+  #s-intro { min-height:calc(100svh - 56px); display:flex; flex-direction:column; }
+  #s-intro .group { width:min(100%, calc(44svh * .75)); }
+  @media (max-width:600px) {
+    main { padding:28px 20px 28px; } #form { padding-bottom:60px; }
+    h1 { font-size:30px; margin-bottom:10px; }
+    .lede { font-size:14.5px; line-height:1.45; }
+    #s-intro .group { margin-top:16px; }
+    .hello { font-size:28px; margin-top:14px; }
+    #s-intro .nav { margin-top:8px; }
+    .sec { margin-top:56px; }
+    .rnum { font-size:64px; min-height:64px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar"><i id="barfill"></i></div>
+
+<main>
+  <section id="s-intro">
+    <h1>The year in review (draft)</h1>
+    <p class="lede">Remember when I did that newsletter and said I'd do it every month... I'm sorry about that. To make up for it, I'm going to try making a year wrapped for us but need you to spend like 5-10 minutes being reflective about 2026. First step, please identify yourself!! &lt;3</p>
+
+    <div class="group" id="group">
+      <div class="inner" id="inner">
+        <img class="bw" src="assets/images/people/group.jpg" alt="The biddies">
+        <img class="col" id="col" src="assets/images/people/group.jpg" alt="">
+      </div>
+    </div>
+
+    <div class="hello" id="hello">
+      <span>Hi</span>
+      <input type="text" id="nameIn" placeholder="your name" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your name">
+      <span>!</span>
+      <button type="button" class="caret" id="caret" aria-label="Choose your name" aria-haspopup="listbox" aria-expanded="false"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 1h12L7 9z" fill="currentColor"/></svg></button>
+      <ul class="menu" id="menu" role="listbox" hidden></ul>
+    </div>
+    <div class="nav"><button type="button" class="btn main" id="start" disabled>Start</button></div>
+  </section>
+
+  <form id="form" hidden onsubmit="return false"></form>
+
+  <section id="s-done" hidden>
+    <h1 id="thanks">Thank you</h1>
+    <p class="lede">Your answers are in. The finished issue is a surprise for when everyone's done.</p>
+    <div class="nav"><button type="button" class="btn" id="again">Edit my answers</button></div>
+  </section>
+
+  <div id="issue"></div>
+</main>
+
+<div id="mail" aria-hidden="true">
+  <div class="stage" id="stage">
+    <div class="env-back"></div>
+    <div class="letter"><div class="pn p1"></div><div class="pn p2"></div><div class="pn p3"></div></div>
+    <div class="env-front"><i></i></div>
+    <div class="flap"><i></i></div>
+    <div class="seal"></div>
+  </div>
+  <p class="label" id="mailnote"></p>
+</div>
+
+<script>
+  // Apps Script web app that saves answers to the Sheet.
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzJKvu7i7siQC07c9yeeBmgFI-HV4zBf_IVMUO3rxXLlB2bZ7p7njeWfiuJ2nIfmy8/exec';
+
+  const PEOPLE = ['Ashlyn','Betel','Isabele','Kiara','Noemi'];
+  // Where each person is in group.jpg, as % of the photo: [center x, center y, half width, half height].
+  const SPOTS = { Noemi:[38,46,8,6.5], Kiara:[50.5,44,5.5,9], Ashlyn:[63,45,8,10], Isabele:[41,62,9,10], Betel:[64,70,15,17] };
+  // Each person's fairy color.
+  const COLORS = { Noemi:'#4fb3d1', Kiara:'#8fb81f', Ashlyn:'#d6246e', Isabele:'#9068c8', Betel:'#e0a800' };
+
+  const Q = {
+    best:'What was your best moment of 2026?',
+    unbelievable:'What did you do this year that past-you wouldn’t believe?',
+    learned:'What did you learn about yourself?',
+    glad_over:'What are you glad is over?',
+    best_media:'Best thing you ate, watched, read or listened to?',
+    most_used:'Your most-used app or most-played song?',
+    want_2027:'What do you want to do in 2027?',
+    mvp:'Who’s the biddie MVP this year, and why?',
+    fav_memory:'Favorite memory with the group?',
+    ask_group:'A question you want to ask the group',
+    rate:'Rate your year out of 10'
+  };
+  const SECTIONS = [
+    { t:'Your year',            keys:['best','unbelievable','learned','glad_over'] },
+    { t:'Favorites and next',   keys:['best_media','most_used','want_2027'] },
+    { t:'The biddies',          keys:['mvp','fav_memory','ask_group'] }
+  ];
+  const MAX = 2;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let me = '', started = false, rated = false;
+  const chosen = new Set();
+  const ans = {};      // key -> text
+  const photos = {};   // key -> [dataURL]
+  let extra = [];
+
+  // ───────── who are you ─────────
+  let tmr;
+  function typeName(txt) {
+    clearInterval(tmr);
+    $('nameIn').value = '';
+    let i = 0;
+    tmr = setInterval(() => { $('nameIn').value = txt.slice(0, ++i); if (i >= txt.length) clearInterval(tmr); }, 85);
+  }
+  function pick(n, typed) {
+    me = n;
+    const [cx, cy, rx, ry] = SPOTS[n];
+    $('col').style.transitionDuration = '.55s';
+    $('col').style.clipPath = `ellipse(${rx + 1.5}% ${ry + 1.5}% at ${cx}% ${cy}%)`;
+    document.documentElement.style.setProperty('--me', COLORS[n]);
+    if (typed) $('nameIn').value = n; else typeName(n);
+    $('start').disabled = false;
+  }
+  function clearPick() {
+    me = ''; clearInterval(tmr);
+    $('col').style.clipPath = 'ellipse(0% 0% at 50% 50%)';
+    document.documentElement.style.setProperty('--me', '#111110');
+    $('start').disabled = true;
+  }
+  PEOPLE.forEach(n => {
+    const [cx, cy, rx, ry] = SPOTS[n];
+    const hot = document.createElement('button');
+    hot.type = 'button'; hot.className = 'hot'; hot.setAttribute('aria-label', n);
+    hot.style.cssText = `left:${cx - rx}%;top:${cy - ry}%;width:${rx * 2}%;height:${ry * 2}%`;
+    hot.onclick = () => pick(n);
+    $('inner').appendChild(hot);
+    const li = document.createElement('li'); li.textContent = n; li.tabIndex = 0; li.setAttribute('role', 'option');
+    li.onclick = () => { closeMenu(); pick(n); };
+    li.onkeydown = e => { if (e.key === 'Enter') li.click(); };
+    $('menu').appendChild(li);
+  });
+  $('nameIn').addEventListener('input', () => {
+    const v = $('nameIn').value.trim().toLowerCase();
+    const n = PEOPLE.find(p => p.toLowerCase() === v);
+    clearInterval(tmr);
+    if (n) { if (n !== me) pick(n, true); } else if (me) clearPick();
+  });
+  const closeMenu = () => { $('menu').hidden = true; $('caret').setAttribute('aria-expanded', 'false'); };
+  $('caret').onclick = e => { e.stopPropagation(); const open = $('menu').hidden; $('menu').hidden = !open; $('caret').setAttribute('aria-expanded', open); };
+  document.addEventListener('click', e => { if (!e.target.closest('#menu')) closeMenu(); });
+  $('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('start').disabled) $('start').click(); });
+
+  // Start: the whole photo fills with color, then the form opens.
+  $('start').onclick = () => {
+    if (started) return;
+    started = true;
+    $('start').disabled = true; $('nameIn').disabled = true; $('caret').disabled = true; $('group').classList.add('locked');
+    const [cx, cy] = SPOTS[me];
+    $('col').style.transitionDuration = '1.4s';
+    $('col').style.clipPath = `ellipse(160% 160% at ${cx}% ${cy}%)`;
+    setTimeout(() => { $('form').hidden = false; $('sec-0').scrollIntoView({ behavior:'smooth' }); }, 1400);
+  };
+
+  // ───────── the long form ─────────
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const s = Math.min(1, 900 / Math.max(im.width, im.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          res(c.toDataURL('image/jpeg', 0.75));
+        };
+        im.onerror = rej; im.src = r.result;
+      };
+      r.onerror = rej; r.readAsDataURL(file);
+    });
+  }
+  function renderThumbs(box, list) {
+    box.innerHTML = '';
+    list.forEach((u, i) => {
+      const d = document.createElement('div'); d.className = 'thumb';
+      d.innerHTML = `<img src="${u}" alt=""><button type="button" aria-label="Remove photo">×</button>`;
+      d.querySelector('button').onclick = () => { list.splice(i, 1); renderThumbs(box, list); refresh(); };
+      box.appendChild(d);
+    });
+  }
+
+  const ADD = 'Add a photo or photos';
+  $('form').innerHTML = SECTIONS.map((s, si) => `
+    <section class="sec" id="sec-${si}">
+      <div class="sec-head"><h2>${esc(s.t)}</h2><span class="label" id="cnt-${si}"></span></div>
+      ${s.keys.map(k => `
+        <div class="qrow" data-k="${k}">
+          <button type="button" class="qhead" aria-expanded="false"><span>${esc(Q[k])}</span><span class="pm">+</span></button>
+          <div class="qbody" hidden>
+            <textarea rows="3" maxlength="1500" placeholder="Type your answer…" aria-label="${esc(Q[k])}"></textarea>
+            <div class="photos"><label class="addph">${ADD}<input type="file" accept="image/*" multiple></label><div class="thumbs"></div></div>
+          </div>
+        </div>`).join('')}
+    </section>`).join('') + `
+    <section class="sec" id="sec-rate">
+      <div class="sec-head"><h2>${esc(Q.rate)}</h2></div>
+      <div class="rnum" id="rnum"></div>
+      <input type="range" id="rate" class="untouched" min="1" max="10" step="1" value="5" aria-label="Rating out of 10">
+      <div class="ticks">${[1,2,3,4,5,6,7,8,9,10].map(n => `<span>${n}</span>`).join('')}</div>
+      <div class="followup" id="follow" hidden>
+        <span class="label" id="whyq"></span>
+        <textarea id="t_why" rows="3" maxlength="1500" placeholder="Type your answer…"></textarea>
+      </div>
+    </section>
+    <section class="sec" id="sec-extra">
+      <div class="sec-head"><h2>Any more photos from your year?</h2></div>
+      <div class="photos"><label class="addph">${ADD}<input type="file" id="extraIn" accept="image/*" multiple></label><div class="thumbs" id="extraThumbs"></div></div>
+    </section>
+    <div class="nav"><button type="button" class="btn main" id="send">Send it in</button></div>
+    <p id="status" role="status"></p>`;
+
+  const secOf = k => SECTIONS.findIndex(s => s.keys.includes(k));
+  const countIn = si => SECTIONS[si].keys.filter(k => chosen.has(k)).length;
+  const has = k => (ans[k] || '').trim() || (photos[k] || []).length;
+
+  function refresh() {
+    document.querySelectorAll('.qrow').forEach(row => {
+      const k = row.dataset.k, on = chosen.has(k), full = countIn(secOf(k)) >= MAX;
+      row.classList.toggle('open', on);
+      row.querySelector('.qbody').hidden = !on;
+      const h = row.querySelector('.qhead');
+      h.setAttribute('aria-expanded', on); h.disabled = !on && full;
+      h.querySelector('.pm').textContent = on ? '–' : '+';
+    });
+    let done = 0;
+    SECTIONS.forEach((s, si) => {
+      const n = countIn(si);
+      const ok = n >= 1 && s.keys.filter(k => chosen.has(k)).every(has);
+      $('cnt-' + si).textContent = 'Pick 1 or 2';
+      $('cnt-' + si).classList.toggle('ok', ok);
+      if (ok) done++;
+    });
+    if (rated) done++;
+    $('barfill').style.width = (done / (SECTIONS.length + 1) * 100) + '%';
+  }
+
+  $('form').addEventListener('click', e => {
+    const h = e.target.closest('.qhead'); if (!h || h.disabled) return;
+    const k = h.parentElement.dataset.k;
+    if (chosen.has(k)) chosen.delete(k); else chosen.add(k);
+    refresh();
+    if (chosen.has(k)) h.parentElement.querySelector('textarea').focus({ preventScroll:true });
+  });
+  $('form').addEventListener('input', e => {
+    const row = e.target.closest('.qrow');
+    if (row && e.target.tagName === 'TEXTAREA') { ans[row.dataset.k] = e.target.value; refresh(); }
+  });
+  $('form').addEventListener('change', async e => {
+    if (e.target.type !== 'file') return;
+    const row = e.target.closest('.qrow');
+    const list = row ? (photos[row.dataset.k] = photos[row.dataset.k] || []) : extra;
+    const box = row ? row.querySelector('.thumbs') : $('extraThumbs');
+    const cap = row ? 4 : 12;
+    for (const f of [...e.target.files]) { if (list.length >= cap) break; list.push(await shrink(f)); }
+    e.target.value = ''; renderThumbs(box, list); refresh();
+  });
+
+  // slider
+  const rateEl = $('rate');
+  function setRate() {
+    rated = true; rateEl.classList.remove('untouched');
+    const n = +rateEl.value;
+    $('rnum').innerHTML = `${n}<small>/ 10</small>`;
+    $('whyq').textContent = n === 10 ? 'What made it a 10?' : 'What would’ve made it a 10?';
+    $('follow').hidden = false;
+    refresh();
+  }
+  rateEl.addEventListener('input', setRate);
+  rateEl.addEventListener('pointerup', setRate);
+  rateEl.addEventListener('keydown', e => { if (/Arrow|Home|End/.test(e.key)) setTimeout(setRate); });
+  $('rnum').textContent = '–';
+
+  refresh();
+
+  // ───────── send ─────────
+  function problem() {
+    for (let si = 0; si < SECTIONS.length; si++) {
+      if (countIn(si) === 0) return { msg:`Pick at least one in “${SECTIONS[si].t}”.`, el:$('sec-' + si) };
+      const empty = SECTIONS[si].keys.find(k => chosen.has(k) && !has(k));
+      if (empty) return { msg:`Add something to “${Q[empty]}” or close it.`, el:document.querySelector(`.qrow[data-k="${empty}"]`) };
+    }
+    if (!rated) return { msg:'Slide your rating for the year.', el:$('sec-rate') };
+    return null;
+  }
+
+  function playMail() {
+    return new Promise(res => {
+      const m = $('mail'), k = Math.min(1, (innerHeight - 120) / 440, (innerWidth - 40) / 260);
+      $('stage').style.zoom = k;
+      m.className = ''; $('mailnote').textContent = 'Folding…';
+      void m.offsetWidth; m.classList.add('on');
+      const T = (ms, fn) => setTimeout(fn, ms);
+      T(400,  () => m.classList.add('f1'));
+      T(1400, () => m.classList.add('f2'));
+      T(2500, () => { m.classList.add('in'); $('mailnote').textContent = 'Tucking it in…'; });
+      T(3600, () => m.classList.add('shut'));
+      T(4400, () => { m.classList.add('sealed'); $('mailnote').textContent = 'Sending…'; });
+      T(5200, res);
+    });
+  }
+
+  $('send').onclick = async () => {
+    const p = problem();
+    if (p) { $('status').textContent = p.msg; p.el.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+    $('status').textContent = '';
+    const body = { name: me, photos: {}, extra, rate: String(rateEl.value), rate_why: $('t_why').value };
+    chosen.forEach(k => { body[k] = ans[k] || ''; if ((photos[k] || []).length) body.photos[k] = photos[k]; });
+
+    $('send').disabled = true;
+    const sent = fetch(ENDPOINT, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(body) });
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try {
+      await Promise.all([sent, reduce ? Promise.resolve() : playMail()]);
+      $('thanks').innerHTML = `Thank you, <span style="color:${COLORS[me]}">${esc(me)}</span>`;
+      $('s-intro').hidden = true; $('form').hidden = true; $('s-done').hidden = false;
+      window.scrollTo(0, 0);
+      $('mail').classList.remove('on');
+    } catch {
+      $('mail').classList.remove('on');
+      $('status').textContent = 'Something went wrong. Try again.';
+    }
+    $('send').disabled = false;
+  };
+  $('again').onclick = () => {
+    $('s-done').hidden = true; $('s-intro').hidden = false; $('form').hidden = false;
+    $('sec-0').scrollIntoView();
+  };
+
+  // ───────── the issue: hidden until you open the page with #reveal ─────────
+  const ORDER = [].concat(...SECTIONS.map(s => s.keys), 'rate');
+  const ids = v => String(v || '').split(',').filter(Boolean);
+  const img = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w1000`;
+  async function reveal() {
+    $('s-intro').hidden = true; $('form').hidden = true;
+    $('issue').classList.add('on');
+    $('issue').innerHTML = '<p class="label">Loading the issue…</p>';
+    try {
+      const rows = await (await fetch(ENDPOINT)).json();
+      rows.sort((a, b) => PEOPLE.indexOf(a.name) - PEOPLE.indexOf(b.name));
+      let html = '<p class="label">Da Biddies · 2026</p><h1>The year in review</h1>';
+      ORDER.forEach(k => {
+        const a = rows.filter(r => r[k] || ids(r['photo_' + k]).length);
+        if (!a.length) return;
+        html += `<section class="iq"><h3>${esc(Q[k])}</h3><div class="answers">` + a.map(r => `
+          <div class="ans"><span class="label">${esc(r.name)}</span>
+            ${k === 'rate' ? `<div class="big">${esc(r.rate)}<span class="label"> / 10</span></div>${r.rate_why ? `<p>${esc(r.rate_why)}</p>` : ''}` : (r[k] ? `<p>${esc(r[k])}</p>` : '')}
+            ${ids(r['photo_' + k]).length ? `<div class="imgs">${ids(r['photo_' + k]).map(i => `<img src="${img(i)}" alt="">`).join('')}</div>` : ''}
+          </div>`).join('') + '</div></section>';
+      });
+      const all = rows.flatMap(r => ids(r.extra_photos));
+      if (all.length) html += `<section class="iq"><h3>The year in photos</h3><div class="gallery">${all.map(i => `<img src="${img(i)}" alt="" loading="lazy">`).join('')}</div></section>`;
+      $('issue').innerHTML = html;
+    } catch { $('issue').innerHTML = '<p class="label">Could not load the issue.</p>'; }
+  }
+  if (location.hash === '#reveal') reveal();
+</script>
+</body>
+</html>
