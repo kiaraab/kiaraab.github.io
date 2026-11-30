@@ -236,6 +236,7 @@
     { t:'The biddies',          keys:['mvp','fav_memory','ask_group'] }
   ];
   const MAX = 99;
+  const DK = 'yearend-draft-v1';
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -262,6 +263,7 @@
     document.documentElement.style.setProperty('--me', COLORS[n]);
     if (typed) $('nameIn').value = n; else typeName(n);
     $('start').disabled = false;
+    save();
   }
   function clearPick() {
     me = ''; clearInterval(tmr);
@@ -296,7 +298,7 @@
   // Start: the whole photo fills with color, then the form opens.
   $('start').onclick = () => {
     if (started) return;
-    started = true;
+    started = true; save();
     $('start').disabled = true; $('nameIn').disabled = true; $('caret').disabled = true; $('group').classList.add('locked');
     const [cx, cy] = SPOTS[me];
     $('col').style.transitionDuration = '1.4s';
@@ -385,6 +387,7 @@
     });
     if (rated) done++;
     $('barfill').style.width = (done / (SECTIONS.length + 1) * 100) + '%';
+    save();
   }
 
   $('form').addEventListener('click', e => {
@@ -397,6 +400,7 @@
   $('form').addEventListener('input', e => {
     const row = e.target.closest('.qrow');
     if (row && e.target.tagName === 'TEXTAREA') { ans[row.dataset.k] = e.target.value; refresh(); }
+    else if (e.target.id === 't_why') save();
   });
   $('form').addEventListener('change', async e => {
     if (e.target.type !== 'file') return;
@@ -469,6 +473,7 @@
     try {
       await Promise.all([sent, reduce ? Promise.resolve() : playMail()]);
       $('thanks').innerHTML = `Thank you, <span style="color:${COLORS[me]}">${esc(me)}</span>. ily`;
+      try { localStorage.removeItem(DK); } catch {}
       $('thanksPic').src = `assets/images/people/thanks-${me.toLowerCase()}.jpg`; $('thanksPic').hidden = false;
       $('s-intro').hidden = true; $('form').hidden = true; $('s-done').hidden = false;
       window.scrollTo(0, 0);
@@ -484,6 +489,31 @@
     $('s-done').hidden = true; $('s-intro').hidden = false; $('form').hidden = false;
     $('sec-0').scrollIntoView();
   };
+
+  // ───────── draft: reloads bring back name, picks, text and rating (not photos) ─────────
+  function save() {
+    if (!me) return;
+    try { localStorage.setItem(DK, JSON.stringify({ me, started, chosen:[...chosen], ans, rated, rate:rateEl.value, why:$('t_why').value })); } catch {}
+  }
+  (function restore() {
+    if (location.hash === '#reveal') return;
+    let d; try { d = JSON.parse(localStorage.getItem(DK) || 'null'); } catch {}
+    if (!d || !PEOPLE.includes(d.me)) return;
+    pick(d.me, true);
+    Object.assign(ans, d.ans || {});
+    (d.chosen || []).forEach(k => chosen.add(k));
+    document.querySelectorAll('.qrow').forEach(r => { r.querySelector('textarea').value = ans[r.dataset.k] || ''; });
+    if (d.rated) { rateEl.value = d.rate; setRate(); $('t_why').value = d.why || ''; }
+    refresh();
+    if (d.started) {
+      started = true;
+      $('start').disabled = true; $('nameIn').disabled = true; $('caret').disabled = true; $('group').classList.add('locked');
+      const [cx, cy] = SPOTS[me];
+      $('col').style.transitionDuration = '0s';
+      $('col').style.clipPath = `ellipse(160% 160% at ${cx}% ${cy}%)`;
+      $('form').hidden = false;
+    }
+  })();
 
   // ───────── the issue: hidden until you open the page with #reveal ─────────
   const ORDER = [].concat(...SECTIONS.map(s => s.keys), 'rate');
