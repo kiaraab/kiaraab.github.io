@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Da Biddies 2026 Year-End Issue</title>
 <link rel="icon" type="image/jpeg" href="assets/images/favicon.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
     --bg:#faf9f6; --ink:#111110; --muted:#77746c; --line:#e0ddd5; --me:#111110;
-    --display:Georgia,'Times New Roman',serif; --label:'Helvetica Neue',Helvetica,Arial,sans-serif;
+    --display:'Atkinson Hyperlegible',Arial,sans-serif; --label:'Atkinson Hyperlegible',Arial,sans-serif;
   }
   html { scroll-behavior:smooth; }
   body { background:var(--bg); color:var(--ink); font-family:var(--display); line-height:1.55; min-height:100vh; }
@@ -36,12 +39,12 @@
   .group.locked .hot { pointer-events:none; }
 
   .hello { position:relative; display:flex; align-items:baseline; gap:10px; margin-top:22px; max-width:420px; font-size:34px; line-height:1.2; }
-  .hello input { flex:1; min-width:0; font:inherit; color:var(--me); background:transparent; border:0; border-bottom:1px solid var(--ink); border-radius:0; padding:4px 0; outline:none; }
+  .hello input { cursor:pointer; flex:1; min-width:0; font:inherit; color:var(--me); background:transparent; border:0; border-bottom:1px solid var(--ink); border-radius:0; padding:4px 0; outline:none; }
   .hello input:focus-visible { border-bottom-color:var(--me); }
   .hello input::placeholder { color:var(--muted); opacity:.5; }
   .caret { align-self:center; background:none; border:0; color:var(--ink); cursor:pointer; padding:8px 0 8px 6px; line-height:0; }
   .caret:focus-visible { outline:1px solid var(--ink); outline-offset:2px; }
-  .menu { position:absolute; right:0; top:100%; margin-top:6px; z-index:5; list-style:none; background:var(--bg); border:1px solid var(--ink); min-width:170px; font-size:20px; }
+  .menu { position:absolute; left:0; right:0; top:100%; margin-top:4px; z-index:5; list-style:none; background:var(--bg); border:1px solid var(--ink); font-size:20px; }
   .menu li { padding:10px 16px; cursor:pointer; }
   .menu li:hover, .menu li:focus-visible { background:var(--ink); color:var(--bg); outline:none; }
 
@@ -172,7 +175,7 @@
 
     <div class="hello" id="hello">
       <span>Hi</span>
-      <input type="text" id="nameIn" placeholder="your name" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your name">
+      <input type="text" id="nameIn" placeholder="choose your name" readonly aria-label="Your name">
       <span>!</span>
       <button type="button" class="caret" id="caret" aria-label="Choose your name" aria-haspopup="listbox" aria-expanded="false"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 1h12L7 9z" fill="currentColor"/></svg></button>
       <ul class="menu" id="menu" role="listbox" hidden></ul>
@@ -283,9 +286,10 @@
     if (n) { if (n !== me) pick(n, true); } else if (me) clearPick();
   });
   const closeMenu = () => { $('menu').hidden = true; $('caret').setAttribute('aria-expanded', 'false'); };
+  $('nameIn').onclick = e => $('caret').onclick(e);
   $('caret').onclick = e => { e.stopPropagation(); const open = $('menu').hidden; $('menu').hidden = !open; $('caret').setAttribute('aria-expanded', open); };
   document.addEventListener('click', e => { if (!e.target.closest('#menu')) closeMenu(); });
-  $('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('start').disabled) $('start').click(); });
+  $('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('caret').onclick(e); } });
 
   // Start: the whole photo fills with color, then the form opens.
   $('start').onclick = () => {
