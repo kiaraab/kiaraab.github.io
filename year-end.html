@@ -100,6 +100,7 @@
 
   #status { min-height:1.4em; margin-top:16px; color:var(--muted); font-size:15px; }
   #s-done { padding-top:8vh; }
+  .thanks-pic { display:block; width:100px; height:auto; margin-bottom:14px; }
 
   /* letter → fold in three → envelope */
   #mail { position:fixed; inset:0; z-index:50; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; opacity:0; visibility:hidden; transition:opacity .5s, visibility .5s; }
@@ -187,8 +188,10 @@
   <form id="form" hidden onsubmit="return false"></form>
 
   <section id="s-done" hidden>
+    <img id="thanksPic" class="thanks-pic" alt="" hidden>
     <h1 id="thanks">Thank you</h1>
-    <p class="lede">Your answers are in. The finished issue is a surprise for when everyone's done.</p>
+    <p class="lede">Thank you for doing this. ily &lt;3</p>
+    <p class="lede" style="margin-top:10px">Your answers are in. The finished issue is a surprise for when everyone's done.</p>
     <div class="nav"><button type="button" class="btn" id="again">Edit my answers</button></div>
   </section>
 
@@ -468,6 +471,7 @@
     try {
       await Promise.all([sent, reduce ? Promise.resolve() : playMail()]);
       $('thanks').innerHTML = `Thank you, <span style="color:${COLORS[me]}">${esc(me)}</span>`;
+      $('thanksPic').src = `assets/images/people/thanks-${me.toLowerCase()}.jpg`; $('thanksPic').hidden = false;
       $('s-intro').hidden = true; $('form').hidden = true; $('s-done').hidden = false;
       window.scrollTo(0, 0);
       $('mail').classList.remove('on');
