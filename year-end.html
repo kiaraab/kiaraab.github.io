@@ -22,8 +22,8 @@
   h1 { font-weight:400; font-size:clamp(36px,6vw,56px); line-height:1.08; letter-spacing:-.01em; margin-bottom:18px; }
   h2 { font-weight:400; font-size:clamp(26px,4vw,34px); line-height:1.15; }
 
-  .topbar { position:fixed; top:0; left:0; right:0; height:1px; background:var(--line); z-index:10; }
-  .topbar i { display:block; height:1px; width:0; background:var(--me); }
+  .topbar { position:fixed; top:0; left:0; right:0; height:4px; background:var(--line); z-index:10; }
+  .topbar i { display:block; height:4px; width:0; background:var(--me); }
 
   main { max-width:720px; margin:0 auto; padding:72px 24px 120px; }
   .lede { color:var(--muted); font-size:18px; max-width:600px; }
@@ -83,6 +83,23 @@
   .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
   .thumb button { position:absolute; top:-6px; right:-6px; width:22px; height:22px; background:var(--bg); border:1px solid var(--ink); color:var(--ink); font:13px/20px Arial; cursor:pointer; border-radius:50%; padding:0; }
 
+  .ansrow { display:flex; align-items:flex-end; gap:14px; }
+  .ansrow textarea { flex:1; min-width:0; }
+  .voice { flex:none; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:52px; }
+  .mic { width:46px; height:46px; border-radius:50%; background:transparent; border:1px solid var(--ink); color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; transition:background .2s,color .2s; }
+  .mic:hover { background:var(--ink); color:var(--bg); }
+  .mic.stop { border-color:var(--me); color:var(--me); }
+  .mic:focus-visible { outline:1px solid var(--ink); outline-offset:3px; }
+  .voice .vnote { font:11px var(--label); letter-spacing:.06em; color:var(--muted); text-align:center; }
+  .vclip { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:12px; }
+  .vclip:empty { display:none; }
+  .vclip audio { height:36px; max-width:100%; }
+  .vclip button { font:12px/1 var(--label); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); background:none; border:0; cursor:pointer; padding:8px 0; }
+  .vclip button:hover { color:var(--ink); }
+  .rdot { width:9px; height:9px; border-radius:50%; background:var(--me); animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+  @media (prefers-reduced-motion:reduce) { .rdot { animation:none; } }
+
   /* slider */
   .rnum { font-size:84px; line-height:1; color:var(--me); margin:18px 0 4px; min-height:84px; }
   .rnum small { font:12px var(--label); letter-spacing:.14em; color:var(--muted); margin-left:8px; }
@@ -137,6 +154,7 @@
   .ans { padding:18px 22px; border:1px solid var(--line); }
   .ans p { font-size:18px; margin-top:4px; }
   .ans .big { font-size:44px; color:var(--ink); line-height:1; margin-top:6px; }
+  .vplay { display:block; margin-top:12px; width:100%; max-width:420px; height:64px; border:0; }
   .ans .imgs { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
   .ans .imgs img { max-height:280px; max-width:100%; display:block; }
   .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; }
@@ -245,6 +263,7 @@
   const chosen = new Set();
   const ans = {};      // key -> text
   const photos = {};   // key -> [dataURL]
+  const voices = {};   // key -> audio dataURL
   let extra = [];
 
   // ───────── who are you ─────────
@@ -342,7 +361,8 @@
         <div class="qrow" data-k="${k}">
           <button type="button" class="qhead" aria-expanded="false"><span>${esc(Q[k])}</span><span class="pm">+</span></button>
           <div class="qbody" hidden>
-            <textarea rows="3" maxlength="1500" placeholder="Type your answer…" aria-label="${esc(Q[k])}"></textarea>
+            <div class="ansrow"><textarea rows="3" maxlength="1500" placeholder="Type or record your answer…" aria-label="${esc(Q[k])}"></textarea><div class="voice"></div></div>
+            <div class="vclip"></div>
             <div class="photos"><label class="addph">${ADD}<input type="file" accept="image/*" multiple></label><div class="thumbs"></div></div>
           </div>
         </div>`).join('')}
@@ -366,7 +386,7 @@
 
   const secOf = k => SECTIONS.findIndex(s => s.keys.includes(k));
   const countIn = si => SECTIONS[si].keys.filter(k => chosen.has(k)).length;
-  const has = k => (ans[k] || '').trim() || (photos[k] || []).length;
+  const has = k => (ans[k] || '').trim() || (photos[k] || []).length || voices[k];
 
   function refresh() {
     document.querySelectorAll('.qrow').forEach(row => {
@@ -392,6 +412,7 @@
   $('form').addEventListener('click', e => {
     const h = e.target.closest('.qhead'); if (!h || h.disabled) return;
     const k = h.parentElement.dataset.k;
+    if (rec && rec.k === k) stopRec();
     if (chosen.has(k)) chosen.delete(k); else chosen.add(k);
     refresh();
     if (chosen.has(k)) h.parentElement.querySelector('textarea').focus({ preventScroll:true });
@@ -409,6 +430,54 @@
     const cap = row ? 4 : 12;
     for (const f of [...e.target.files]) { if (list.length >= cap) break; list.push(await shrink(f)); }
     e.target.value = ''; renderThumbs(box, list); refresh();
+  });
+
+  // ───────── voice messages (up to 60 seconds each) ─────────
+  const MAXSEC = 60;
+  let rec = null;
+  const fmt = n => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+  const mimeOK = () => ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+  const readURL = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+  const MIC = '<svg width="18" height="22" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="1" width="7" height="12" rx="3.5"/><path d="M2 10.5a7 7 0 0 0 14 0M9 17.5V21"/></svg>';
+  const STOP = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" rx="2" fill="currentColor"/></svg>';
+  function renderVoice(row) {
+    const k = row.dataset.k, box = row.querySelector('.voice'), clip = row.querySelector('.vclip');
+    if (!window.MediaRecorder || !navigator.mediaDevices) { box.innerHTML = ''; clip.innerHTML = ''; return; }
+    if (rec && rec.k === k) box.innerHTML = `<button type="button" class="mic stop" data-v="stop" aria-label="Stop recording">${STOP}</button><span class="vnote" data-t>0:00</span>`;
+    else box.innerHTML = `<button type="button" class="mic" data-v="start" aria-label="${voices[k] ? 'Re-record voice message' : 'Record a voice message'}">${MIC}</button><span class="vnote">${voices[k] ? 're-record' : 'voice ' + MAXSEC + 's'}</span>`;
+    clip.innerHTML = voices[k] ? `<audio controls src="${voices[k]}"></audio><button type="button" data-v="del">Remove</button>` : '';
+  }
+  async function startRec(row) {
+    const k = row.dataset.k;
+    if (rec) stopRec();
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+    catch { row.querySelector('.vclip').innerHTML = '<span class="vnote" style="font:13px var(--label);color:var(--muted)">Microphone is blocked. Allow it in your browser settings and try again.</span>'; return; }
+    const mime = mimeOK(), chunks = [];
+    const mr = new MediaRecorder(stream, mime ? { mimeType:mime, audioBitsPerSecond:32000 } : { audioBitsPerSecond:32000 });
+    mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    mr.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop()); clearInterval(rec && rec.tick);
+      const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/webm' });
+      voices[k] = await readURL(blob); rec = null; renderVoice(row); refresh();
+    };
+    mr.start();
+    rec = { k, mr, t0:Date.now() };
+    rec.tick = setInterval(() => {
+      const sec = (Date.now() - rec.t0) / 1000, t = row.querySelector('[data-t]');
+      if (t) t.textContent = fmt(sec);
+      if (sec >= MAXSEC) stopRec();
+    }, 250);
+    renderVoice(row);
+  }
+  function stopRec() { if (rec && rec.mr.state !== 'inactive') rec.mr.stop(); }
+  document.querySelectorAll('.qrow').forEach(renderVoice);
+  $('form').addEventListener('click', e => {
+    const b = e.target.closest('[data-v]'); if (!b) return;
+    const row = b.closest('.qrow'), k = row.dataset.k;
+    if (b.dataset.v === 'start') startRec(row);
+    else if (b.dataset.v === 'stop') stopRec();
+    else { delete voices[k]; renderVoice(row); refresh(); }
   });
 
   // slider
@@ -462,7 +531,8 @@
     if (p) { $('status').textContent = p.msg; p.el.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
     $('status').textContent = '';
     const body = { name: me, photos: {}, extra, rate: String(rateEl.value), rate_why: $('t_why').value };
-    chosen.forEach(k => { body[k] = ans[k] || ''; if ((photos[k] || []).length) body.photos[k] = photos[k]; });
+    body.voices = {};
+    chosen.forEach(k => { body[k] = ans[k] || ''; if ((photos[k] || []).length) body.photos[k] = photos[k]; if (voices[k]) body.voices[k] = voices[k]; });
 
     $('send').disabled = true;
     window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; };
@@ -533,11 +603,12 @@
       rows.sort((a, b) => PEOPLE.indexOf(a.name) - PEOPLE.indexOf(b.name));
       let html = '<p class="label">Da Biddies · 2026</p><h1>The year in review</h1>';
       ORDER.forEach(k => {
-        const a = rows.filter(r => r[k] || ids(r['photo_' + k]).length);
+        const a = rows.filter(r => r[k] || ids(r['photo_' + k]).length || ids(r['voice_' + k]).length);
         if (!a.length) return;
         html += `<section class="iq"><h3>${esc(Q[k])}</h3><div class="answers">` + a.map(r => `
           <div class="ans"><span class="label">${esc(r.name)}</span>
             ${k === 'rate' ? `<div class="big">${esc(r.rate)}<span class="label"> / 10</span></div>${r.rate_why ? `<p>${esc(r.rate_why)}</p>` : ''}` : (r[k] ? `<p>${esc(r[k])}</p>` : '')}
+            ${ids(r['voice_' + k]).map(i => `<iframe class="vplay" src="https://drive.google.com/file/d/${encodeURIComponent(i)}/preview" loading="lazy" allow="autoplay"></iframe>`).join('')}
             ${ids(r['photo_' + k]).length ? `<div class="imgs">${ids(r['photo_' + k]).map(i => `<img src="${img(i)}" alt="">`).join('')}</div>` : ''}
           </div>`).join('') + '</div></section>';
       });

@@ -1,6 +1,7 @@
 // Da Biddies year-end backend. Photos are saved to a Drive folder and shared by link; the sheet stores their file ids.
 const KEYS = ['best', 'unbelievable', 'learned', 'glad_over', 'best_media', 'most_used', 'mvp', 'fav_memory', 'want_2027', 'rate', 'rate_why', 'ask_group'];
-const HEADERS = ['timestamp', 'name'].concat(KEYS, KEYS.map(k => 'photo_' + k), ['extra_photos']);
+const VKEYS = KEYS.filter(k => k !== 'rate' && k !== 'rate_why');
+const HEADERS = ['timestamp', 'name'].concat(KEYS, KEYS.map(k => 'photo_' + k), ['extra_photos'], VKEYS.map(k => 'voice_' + k));
 const FOLDER = 'Da Biddies 2026';
 
 function sheet_() {
@@ -32,6 +33,16 @@ function savePhoto_(dataUrl, label) {
   return file.getId();
 }
 
+// Voice message (audio data URL) -> Drive file shared by link; returns the file id.
+function saveVoice_(dataUrl, label) {
+  const m = /^data:(audio\/[a-z0-9+.-]+)(?:;[^;,]*)*;base64,(.+)$/i.exec(dataUrl || '');
+  if (!m) return '';
+  const ext = /mp4|aac|m4a/.test(m[1]) ? 'm4a' : /ogg/.test(m[1]) ? 'ogg' : 'webm';
+  const file = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], label + '.' + ext));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getId();
+}
+
 // Saves a list of photos, returns comma-separated Drive ids.
 function savePhotos_(list, label, max) {
   return (list || []).slice(0, max).map((u, i) => savePhoto_(u, label + '_' + i)).filter(Boolean).join(',');
@@ -54,6 +65,7 @@ function doPost(e) {
     if (h === 'name') return name;
     if (KEYS.indexOf(h) >= 0) return String(d[h] || '').slice(0, 1500);
     if (h === 'extra_photos') return savePhotos_(d.extra, name + '_extra', 12) || prev(h);
+    if (h.indexOf('voice_') === 0) return saveVoice_((d.voices || {})[h.replace('voice_', '')], name + '_' + h) || prev(h);
     const k = h.replace('photo_', '');
     return savePhotos_(photos[k], name + '_' + k, 4) || prev(h);
   });
@@ -76,4 +88,13 @@ function setup() { sheet_(); folder_(); }
 function resetResponses() {
   const sh = sheet_();
   if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+}
+
+// Run from the editor to remove one person's row (e.g. a test). Edit the name below first.
+function deleteRowByName() {
+  const NAME = 'VoiceTest';
+  const sh = sheet_();
+  const names = sh.getRange(1, 2, sh.getLastRow(), 1).getValues().flat();
+  const at = names.indexOf(NAME);
+  if (at > 0) sh.deleteRow(at + 1);
 }
