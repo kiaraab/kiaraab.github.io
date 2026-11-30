@@ -233,7 +233,7 @@
     { t:'Favorites and next',   keys:['best_media','most_used','want_2027'] },
     { t:'The biddies',          keys:['mvp','fav_memory','ask_group'] }
   ];
-  const MAX = 2;
+  const MAX = 1;
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -377,7 +377,7 @@
     SECTIONS.forEach((s, si) => {
       const n = countIn(si);
       const ok = n >= 1 && s.keys.filter(k => chosen.has(k)).every(has);
-      $('cnt-' + si).textContent = 'Pick 1 or 2';
+      $('cnt-' + si).textContent = 'Pick 1';
       $('cnt-' + si).classList.toggle('ok', ok);
       if (ok) done++;
     });
