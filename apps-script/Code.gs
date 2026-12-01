@@ -1,7 +1,7 @@
 // Da Biddies year-end backend. Photos are saved to a Drive folder and shared by link; the sheet stores their file ids.
 const KEYS = ['best', 'unbelievable', 'learned', 'glad_over', 'best_media', 'most_used', 'mvp', 'fav_memory', 'want_2027', 'rate', 'rate_why', 'ask_group'];
 const VKEYS = KEYS.filter(k => k !== 'rate' && k !== 'rate_why');
-const HEADERS = ['timestamp', 'name'].concat(KEYS, KEYS.map(k => 'photo_' + k), ['extra_photos'], VKEYS.map(k => 'voice_' + k));
+const HEADERS = ['timestamp', 'name'].concat(KEYS, KEYS.map(k => 'photo_' + k), ['extra_photos'], VKEYS.map(k => 'voice_' + k), ['sent']);
 const FOLDER = 'Da Biddies 2026';
 
 function sheet_() {
@@ -67,14 +67,29 @@ function save_(e) {
   const prev = h => old[HEADERS.indexOf(h)] || '';
 
   const photos = d.photos || {};
+  // One photo per request: d.photo = {k, i, url} fills slot i; d.photoLen = {k: n} trims; same for extra.
+  const idsOf = h => String(prev(h)).split(',').filter(Boolean);
   const row = HEADERS.map(h => {
     if (h === 'timestamp') return new Date();
     if (h === 'name') return name;
+    if (h === 'sent') return d.final ? 'yes' : (at > 0 ? prev(h) : 'no');
     if (KEYS.indexOf(h) >= 0) return (d.part && !(h in d)) ? prev(h) : String(d[h] || '').slice(0, 1500);
-    if (h === 'extra_photos') return savePhotos_(d.extra, name + '_extra', 30) || prev(h);
+    if (h === 'extra_photos') {
+      if (d.xphoto || d.extraLen !== undefined) {
+        const ids = idsOf(h);
+        if (d.xphoto) ids[+d.xphoto.i] = savePhoto_(d.xphoto.url, name + '_extra_' + d.xphoto.i);
+        return ids.filter(Boolean).slice(0, d.extraLen !== undefined ? +d.extraLen : 99).join(',');
+      }
+      return savePhotos_(d.extra, name + '_extra', 60) || prev(h);
+    }
     if (h.indexOf('voice_') === 0) return saveVoice_((d.voices || {})[h.replace('voice_', '')], name + '_' + h) || prev(h);
     const k = h.replace('photo_', '');
-    return savePhotos_(photos[k], name + '_' + k, 10) || prev(h);
+    if ((d.photo && d.photo.k === k) || (d.photoLen && k in d.photoLen)) {
+      const ids = idsOf(h);
+      if (d.photo && d.photo.k === k) ids[+d.photo.i] = savePhoto_(d.photo.url, name + '_' + k + '_' + d.photo.i);
+      return ids.filter(Boolean).slice(0, d.photoLen && k in d.photoLen ? +d.photoLen[k] : 99).join(',');
+    }
+    return savePhotos_(photos[k], name + '_' + k, 20) || prev(h);
   });
   if (at > 0) sh.getRange(at + 1, 1, 1, HEADERS.length).setValues([row]);
   else sh.appendRow(row);

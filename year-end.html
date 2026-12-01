@@ -492,7 +492,7 @@
     if (row && e.target.tagName === 'TEXTAREA') { ans[row.dataset.k] = e.target.value; refresh(); }
     else if (e.target.id === 't_why') save();
   });
-  const CAP_Q = 10, CAP_X = 30;
+  const CAP_Q = 20, CAP_X = 60;
   function phNote(box, txt) {
     let n = box.parentElement.querySelector('.phnote');
     if (!n) { n = document.createElement('p'); n.className = 'phnote'; box.parentElement.appendChild(n); }
@@ -599,6 +599,7 @@
     await idbSet('media', { me, voices, photos, extra });
     toastA = setTimeout(() => { $('toastText').textContent = 'Saved'; t.classList.add('ok'); }, 350);
     toastB = setTimeout(() => t.classList.remove('on'), 1900);
+    autosync();
   }
   $('form').addEventListener('focusin', e => { if (e.target.tagName === 'TEXTAREA') e.target.dataset.v0 = e.target.value; });
   $('form').addEventListener('focusout', e => { if (e.target.tagName === 'TEXTAREA' && e.target.dataset.v0 !== e.target.value) flashSaved(); });
@@ -636,18 +637,43 @@
   }
 
   // Pieces are sent one at a time so there is real progress and a failure only retries what is missing.
-  const sentSteps = new Set();
-  function buildSteps() {
-    const main = { name: me, part: true, rate: String(rateEl.value), rate_why: $('t_why').value };
+  const sentSteps = new Set(); let sending = false;
+  function buildSteps(final) {
+    const main = { name: me, part: true, rate: rated ? String(rateEl.value) : '', rate_why: $('t_why').value };
     Object.keys(Q).filter(k => k !== 'rate').forEach(k => { main[k] = answered(k) ? (ans[k] || '') : ''; });
     const steps = [{ id: 'main', body: main }];
+    const lens = {};
     [...chosen].filter(answered).forEach(k => {
       if (voices[k]) steps.push({ id: 'v:' + k, body: { name: me, part: true, voices: { [k]: voices[k] } } });
-      if ((photos[k] || []).length) steps.push({ id: 'p:' + k, body: { name: me, part: true, photos: { [k]: photos[k] } } });
+      (photos[k] || []).forEach((u, i) => steps.push({ id: 'p:' + k + ':' + i, body: { name: me, part: true, photo: { k, i, url: u } } }));
+      if ((photos[k] || []).length) lens[k] = photos[k].length;
     });
-    if (extra.length) steps.push({ id: 'extra', body: { name: me, part: true, extra } });
+    extra.forEach((u, i) => steps.push({ id: 'x:' + i, body: { name: me, part: true, xphoto: { i, url: u } } }));
+    if (final) {
+      if (Object.keys(lens).length || extra.length) steps.push({ id: 'trim', body: { name: me, part: true, photoLen: lens, ...(extra.length ? { extraLen: extra.length } : {}) } });
+      steps.push({ id: 'final', body: { name: me, part: true, final: true } });
+    }
     steps.forEach(st => { st.key = st.id + ':' + JSON.stringify(st.body).length; });
     return steps;
+  }
+  // Background autosave: whatever changed goes to the sheet a moment after the person stops; Send only finishes what's missing.
+  let syncT, syncP = Promise.resolve();
+  async function runSteps(steps, onStep) {
+    for (const st of steps) {
+      if (sentSteps.has(st.key)) continue;
+      let ok = false;
+      for (let a = 0; a < 3 && !ok; a++) {
+        try { await post(st.body); ok = true; } catch { await new Promise(r => setTimeout(r, 1500)); }
+      }
+      if (!ok) return false;
+      sentSteps.add(st.key); if (onStep) onStep();
+    }
+    return true;
+  }
+  function autosync() {
+    if (!me || !started || sending) return;
+    clearTimeout(syncT);
+    syncT = setTimeout(() => { syncP = syncP.then(() => sending ? 0 : runSteps(buildSteps(false)).catch(() => {})); }, 1500);
   }
   async function post(body) {
     const ac = new AbortController(), cut = setTimeout(() => ac.abort(), 150000);
@@ -683,43 +709,36 @@
   };
 
   async function doSend() {
-    $('send').disabled = true;
+    $('send').disabled = true; sending = true; clearTimeout(syncT);
     window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; };
-    const steps = buildSteps(), total = steps.length;
-    let done = steps.filter(st => sentSteps.has(st.key)).length;
-    const prog = () => { $('mailnote').textContent = done >= total ? 'Finishing up…' : `Sending ${done + 1} of ${total}…`; $('mailbar').style.width = (done / total * 100) + '%'; };
+    await syncP;
+    const steps = buildSteps(true), body = steps.filter(st => st.id !== 'final' && st.id !== 'trim'), total = body.length;
+    let done = body.filter(st => sentSteps.has(st.key)).length;
+    const prog = () => { $('mailnote').textContent = done >= total ? 'Finishing up…' : `Sending ${Math.min(done + 1, total)} of ${total}…`; $('mailbar').style.width = (done / total * 100) + '%'; };
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const anim = reduce ? (playMail(), Promise.resolve()) : playMail();
     prog();
-    let failed = false;
-    const sendAll = async () => {
-      for (const st of steps) {
-        if (sentSteps.has(st.key)) continue;
-        let ok = false;
-        for (let a = 0; a < 3 && !ok; a++) {
-          try { await post(st.body); ok = true; } catch { await new Promise(r => setTimeout(r, 1500)); }
-        }
-        if (!ok) { failed = true; return; }
-        sentSteps.add(st.key); done++; prog();
-      }
-    };
-    await sendAll();
+    let failed = !(await runSteps(body, () => { done++; prog(); }));
     // The send can't read the server's reply, so ask the sheet what actually arrived and resend anything missing.
     for (let round = 0; round < 2 && !failed; round++) {
       let row = null, got = false;
       try { row = (await (await fetch(ENDPOINT)).json()).find(r => r.name === me); got = true; } catch {}
       if (!got) break;
-      const missing = steps.filter(st => {
+      const cnt = f => String((row && row[f]) || '').split(',').filter(Boolean).length;
+      const missing = body.filter(st => {
         if (!row) return true;
-        if (st.id === 'main') return false;
-        const f = st.id === 'extra' ? 'extra_photos' : st.id[0] === 'v' ? 'voice_' + st.id.slice(2) : 'photo_' + st.id.slice(2);
-        return !String(row[f] || '').trim();
+        const [t, k, i] = st.id.split(':');
+        if (t === 'v') return !cnt('voice_' + k);
+        if (t === 'p') return cnt('photo_' + k) <= +i;
+        if (t === 'x') return cnt('extra_photos') <= +k;
+        return false;
       });
       if (!missing.length) break;
       missing.forEach(st => { if (sentSteps.delete(st.key)) done--; });
       $('mailnote').textContent = 'Checking everything arrived…';
-      await sendAll();
+      failed = !(await runSteps(body, () => { done++; prog(); }));
     }
+    if (!failed) failed = !(await runSteps(steps.filter(st => st.id === 'trim' || st.id === 'final')));
     await anim;
     if (!failed) {
       $('thanks').innerHTML = `Thank you, <span style="color:${COLORS[me]}">${esc(me)}</span>. ily`;
@@ -731,7 +750,7 @@
       $('status').textContent = `${done} of ${total} pieces went through. Your answers are kept. Press Send again to finish.`;
     }
     $('mail').classList.remove('on');
-    window.onbeforeunload = null;
+    window.onbeforeunload = null; sending = false;
     $('send').disabled = false;
   }
   function showDone() {
@@ -837,7 +856,7 @@
     $('issue').classList.add('on');
     $('issue').innerHTML = '<p class="label">Loading the issue…</p>';
     try {
-      const rows = await (await fetch(ENDPOINT)).json();
+      const rows = (await (await fetch(ENDPOINT)).json()).filter(r => r.sent !== 'no');
       rows.sort((a, b) => PEOPLE.indexOf(a.name) - PEOPLE.indexOf(b.name));
       let html = '<p class="label">Da Biddies · 2026</p><h1>The year in review</h1>';
       ORDER.forEach(k => {
