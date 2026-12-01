@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="page-version" content="3">
+<script>
+// If the browser kept an old copy of this page, fetch the current one and reload once.
+(function () {
+  const mine = document.currentScript.previousElementSibling.content;
+  fetch(location.pathname + '?fresh=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const m = /name="page-version" content="([^"]+)"/.exec(t);
+    if (m && m[1] !== mine && !sessionStorage.getItem('reloaded-' + m[1])) { sessionStorage.setItem('reloaded-' + m[1], '1'); location.reload(); }
+  }).catch(() => {});
+})();
+</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Da Biddies 2026 Year-End Issue</title>
