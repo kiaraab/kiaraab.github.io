@@ -50,6 +50,13 @@ function savePhotos_(list, label, max) {
 
 // One row per person. Resubmitting replaces text; photos are only replaced if new ones are sent.
 function doPost(e) {
+  // One at a time, so a retry never creates a second row for the same person.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(300000);
+  try { return save_(e); } finally { lock.releaseLock(); }
+}
+
+function save_(e) {
   const d = JSON.parse(e.postData.contents);
   const name = String(d.name || '').slice(0, 40);
   if (!name) return ContentService.createTextOutput('no name');
@@ -97,4 +104,15 @@ function deleteRowByName() {
   const names = sh.getRange(1, 2, sh.getLastRow(), 1).getValues().flat();
   const at = names.indexOf(NAME);
   if (at > 0) sh.deleteRow(at + 1);
+}
+
+// Run from the editor: if someone has more than one row, keeps only their newest.
+function dedupeRows() {
+  const sh = sheet_();
+  const n = sh.getLastRow();
+  if (n < 3) return;
+  const rows = sh.getRange(2, 1, n - 1, 2).getValues(); // [timestamp, name]
+  const newest = {};
+  rows.forEach((r, i) => { const t = +new Date(r[0]); if (!(r[1] in newest) || t >= newest[r[1]].t) newest[r[1]] = { t, i }; });
+  for (let i = rows.length - 1; i >= 0; i--) if (newest[rows[i][1]].i !== i) sh.deleteRow(i + 2);
 }

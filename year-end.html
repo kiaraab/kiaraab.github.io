@@ -522,6 +522,8 @@
       T(3400, () => m.classList.add('sealed'));
       T(14000, () => { if (m.classList.contains('on')) $('mailnote').textContent = 'Photos take a moment. Please stay on this page…'; });
       T(30000, () => { if (m.classList.contains('on')) $('mailnote').textContent = 'Still going. Please keep this page open…'; });
+      T(75000, () => { if (m.classList.contains('on')) $('mailnote').textContent = 'Voice messages and photos are big. Almost there, don’t leave…'; });
+      T(160000, () => { if (m.classList.contains('on')) $('mailnote').textContent = 'Still saving. This can take a few minutes. Please wait…'; });
       T(3800, res);
     });
   }
@@ -536,7 +538,8 @@
 
     $('send').disabled = true;
     window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; };
-    const ac = new AbortController(), cut = setTimeout(() => ac.abort(), 90000);
+    const t0 = Date.now();
+    const ac = new AbortController(), cut = setTimeout(() => ac.abort(), 360000);
     const sent = fetch(ENDPOINT, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(body), signal: ac.signal }).finally(() => clearTimeout(cut));
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     try {
@@ -548,8 +551,19 @@
       window.scrollTo(0, 0);
       $('mail').classList.remove('on');
     } catch {
+      // The request may have timed out on our side but still saved. Check the Sheet before saying it failed.
+      let saved = false;
+      try { saved = (await (await fetch(ENDPOINT)).json()).some(r => r.name === me && new Date(r.timestamp).getTime() >= t0 - 5000); } catch {}
+      if (saved) {
+        $('thanks').innerHTML = `Thank you, <span style="color:${COLORS[me]}">${esc(me)}</span>. ily`;
+        try { localStorage.removeItem(DK); } catch {}
+        $('thanksPic').src = `assets/images/people/thanks-${me.toLowerCase()}.jpg`; $('thanksPic').hidden = false;
+        $('s-intro').hidden = true; $('form').hidden = true; $('s-done').hidden = false;
+        window.scrollTo(0, 0);
+      } else {
+        $('status').textContent = 'That did not go through. Your answers are kept. Press Send again.';
+      }
       $('mail').classList.remove('on');
-      $('status').textContent = 'That took too long or failed. Your answers are kept. Press Send again.';
     }
     window.onbeforeunload = null;
     $('send').disabled = false;
