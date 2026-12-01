@@ -71,10 +71,10 @@ function save_(e) {
     if (h === 'timestamp') return new Date();
     if (h === 'name') return name;
     if (KEYS.indexOf(h) >= 0) return (d.part && !(h in d)) ? prev(h) : String(d[h] || '').slice(0, 1500);
-    if (h === 'extra_photos') return savePhotos_(d.extra, name + '_extra', 12) || prev(h);
+    if (h === 'extra_photos') return savePhotos_(d.extra, name + '_extra', 30) || prev(h);
     if (h.indexOf('voice_') === 0) return saveVoice_((d.voices || {})[h.replace('voice_', '')], name + '_' + h) || prev(h);
     const k = h.replace('photo_', '');
-    return savePhotos_(photos[k], name + '_' + k, 4) || prev(h);
+    return savePhotos_(photos[k], name + '_' + k, 10) || prev(h);
   });
   if (at > 0) sh.getRange(at + 1, 1, 1, HEADERS.length).setValues([row]);
   else sh.appendRow(row);

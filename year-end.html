@@ -90,6 +90,8 @@
   .addph { display:inline-block; font:12px/1 var(--label); letter-spacing:.14em; text-transform:uppercase; color:var(--ink); cursor:pointer; border:1px solid var(--line); padding:12px 16px; }
   .addph:hover { border-color:var(--ink); }
   .addph input { position:absolute; opacity:0; width:0; height:0; }
+  .addph[data-n]:not([data-n=""])::after { content:attr(data-n); margin-left:12px; color:var(--muted); }
+  .phnote { margin:10px 0 0; font:13px var(--label); color:var(--muted); }
   .thumbs { display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; }
   .thumb { position:relative; width:88px; height:88px; }
   .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -402,6 +404,7 @@
   }
   function renderThumbs(box, list) {
     box.innerHTML = '';
+    const lab = box.parentElement.querySelector('.addph'); if (lab) lab.dataset.n = list.length ? list.length + (box.id === 'extraThumbs' ? ' / ' + CAP_X : ' / ' + CAP_Q) : '';
     list.forEach((u, i) => {
       const d = document.createElement('div'); d.className = 'thumb';
       d.innerHTML = `<img src="${u}" alt=""><button type="button" aria-label="Remove photo">×</button>`;
@@ -489,14 +492,29 @@
     if (row && e.target.tagName === 'TEXTAREA') { ans[row.dataset.k] = e.target.value; refresh(); }
     else if (e.target.id === 't_why') save();
   });
+  const CAP_Q = 10, CAP_X = 30;
+  function phNote(box, txt) {
+    let n = box.parentElement.querySelector('.phnote');
+    if (!n) { n = document.createElement('p'); n.className = 'phnote'; box.parentElement.appendChild(n); }
+    n.textContent = txt; n.hidden = !txt;
+  }
   $('form').addEventListener('change', async e => {
     if (e.target.type !== 'file') return;
     const row = e.target.closest('.qrow');
     const list = row ? (photos[row.dataset.k] = photos[row.dataset.k] || []) : extra;
     const box = row ? row.querySelector('.thumbs') : $('extraThumbs');
-    const cap = row ? 4 : 12;
-    for (const f of [...e.target.files]) { if (list.length >= cap) break; list.push(await shrink(f)); }
-    e.target.value = ''; renderThumbs(box, list); refresh(); flashSaved();
+    const cap = row ? CAP_Q : CAP_X, files = [...e.target.files];
+    e.target.value = '';
+    const room = cap - list.length, take = files.slice(0, Math.max(0, room));
+    let bad = 0, n = 0;
+    for (const f of take) {
+      phNote(box, `Adding photo ${++n} of ${take.length}…`);
+      try { list.push(await shrink(f)); } catch { bad++; }
+      renderThumbs(box, list);
+    }
+    const left = files.length - take.length;
+    phNote(box, [left > 0 ? `${left} not added: the limit is ${cap} here. The rest can go in “Any more photos” at the end.` : '', bad ? `${bad} couldn’t be read. Try a screenshot of it, or a different photo.` : ''].filter(Boolean).join(' '));
+    renderThumbs(box, list); refresh(); flashSaved();
   });
 
   // ───────── voice messages (up to 60 seconds each) ─────────
@@ -674,14 +692,33 @@
     const anim = reduce ? (playMail(), Promise.resolve()) : playMail();
     prog();
     let failed = false;
-    for (const st of steps) {
-      if (sentSteps.has(st.key)) continue;
-      let ok = false;
-      for (let a = 0; a < 3 && !ok; a++) {
-        try { await post(st.body); ok = true; } catch { await new Promise(r => setTimeout(r, 1500)); }
+    const sendAll = async () => {
+      for (const st of steps) {
+        if (sentSteps.has(st.key)) continue;
+        let ok = false;
+        for (let a = 0; a < 3 && !ok; a++) {
+          try { await post(st.body); ok = true; } catch { await new Promise(r => setTimeout(r, 1500)); }
+        }
+        if (!ok) { failed = true; return; }
+        sentSteps.add(st.key); done++; prog();
       }
-      if (!ok) { failed = true; break; }
-      sentSteps.add(st.key); done++; prog();
+    };
+    await sendAll();
+    // The send can't read the server's reply, so ask the sheet what actually arrived and resend anything missing.
+    for (let round = 0; round < 2 && !failed; round++) {
+      let row = null, got = false;
+      try { row = (await (await fetch(ENDPOINT)).json()).find(r => r.name === me); got = true; } catch {}
+      if (!got) break;
+      const missing = steps.filter(st => {
+        if (!row) return true;
+        if (st.id === 'main') return false;
+        const f = st.id === 'extra' ? 'extra_photos' : st.id[0] === 'v' ? 'voice_' + st.id.slice(2) : 'photo_' + st.id.slice(2);
+        return !String(row[f] || '').trim();
+      });
+      if (!missing.length) break;
+      missing.forEach(st => { if (sentSteps.delete(st.key)) done--; });
+      $('mailnote').textContent = 'Checking everything arrived…';
+      await sendAll();
     }
     await anim;
     if (!failed) {
