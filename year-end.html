@@ -545,7 +545,7 @@
     try {
       await Promise.all([sent, reduce ? Promise.resolve() : playMail()]);
       $('thanks').innerHTML = `Thank you, <span style="color:${COLORS[me]}">${esc(me)}</span>. ily`;
-      try { localStorage.removeItem(DK); } catch {}
+      try { localStorage.removeItem(DK); } catch {} idbDel('media'); clearTimeout(mediaTimer);
       $('thanksPic').src = `assets/images/people/thanks-${me.toLowerCase()}.jpg`; $('thanksPic').hidden = false;
       $('s-intro').hidden = true; $('form').hidden = true; $('s-done').hidden = false;
       window.scrollTo(0, 0);
@@ -556,7 +556,7 @@
       try { saved = (await (await fetch(ENDPOINT)).json()).some(r => r.name === me && new Date(r.timestamp).getTime() >= t0 - 5000); } catch {}
       if (saved) {
         $('thanks').innerHTML = `Thank you, <span style="color:${COLORS[me]}">${esc(me)}</span>. ily`;
-        try { localStorage.removeItem(DK); } catch {}
+        try { localStorage.removeItem(DK); } catch {} idbDel('media'); clearTimeout(mediaTimer);
         $('thanksPic').src = `assets/images/people/thanks-${me.toLowerCase()}.jpg`; $('thanksPic').hidden = false;
         $('s-intro').hidden = true; $('form').hidden = true; $('s-done').hidden = false;
         window.scrollTo(0, 0);
@@ -574,8 +574,19 @@
   };
 
   // ───────── draft: reloads bring back name, picks, text and rating (not photos) ─────────
+  // Voice messages and photos are too big for localStorage, so they live in IndexedDB.
+  const idb = new Promise(res => { try { const r = indexedDB.open('yearend', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
+  const idbSet = async (k, v) => { const db = await idb; if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch {} };
+  const idbGet = async k => { const db = await idb; return db ? new Promise(r => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(); } catch { r(); } }) : undefined; };
+  const idbDel = async k => { const db = await idb; if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').delete(k); } catch {} };
+  let mediaTimer;
+  function saveMedia() {
+    clearTimeout(mediaTimer);
+    mediaTimer = setTimeout(() => { if (me) idbSet('media', { me, voices, photos, extra }); }, 700);
+  }
   function save() {
     if (!me) return;
+    saveMedia();
     try { localStorage.setItem(DK, JSON.stringify({ me, started, chosen:[...chosen], ans, rated, rate:rateEl.value, why:$('t_why').value })); } catch {}
   }
   (function restore() {
@@ -603,6 +614,16 @@
   addEventListener('scroll', updBar, { passive:true }); addEventListener('resize', updBar);
   new ResizeObserver(updBar).observe(document.body);
   updBar();
+
+  idbGet('media').then(m => {
+    if (!m || m.me !== me) return;
+    Object.assign(voices, m.voices || {});
+    Object.keys(m.photos || {}).forEach(k => { photos[k] = m.photos[k]; });
+    extra = m.extra || [];
+    document.querySelectorAll('.qrow').forEach(row => { renderVoice(row); renderThumbs(row.querySelector('.thumbs'), photos[row.dataset.k] = photos[row.dataset.k] || []); });
+    renderThumbs($('extraThumbs'), extra);
+    refresh();
+  });
 
   // ───────── the issue: hidden until you open the page with #reveal ─────────
   const ORDER = [].concat(...SECTIONS.map(s => s.keys), 'rate');
