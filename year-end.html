@@ -127,6 +127,12 @@
   .followup { margin-top:34px; }
   .followup .label { display:block; margin-bottom:6px; }
 
+  .todo { margin-top:40px; font-size:16px; color:var(--muted); }
+  .todo.ok { color:#2e9d4f; }
+  .todo button { background:none; border:0; padding:0; font:inherit; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .sec { scroll-margin-top:28px; }
+  #toast.err .tick { display:none; }
+  #toast.err { color:var(--ink); border-color:var(--ink); max-width:92vw; text-transform:none; letter-spacing:.02em; font-size:14px; }
   #status { min-height:1.4em; margin-top:16px; color:var(--muted); font-size:15px; }
   #s-done { padding-top:8vh; }
   .thanks-pic { display:block; width:100px; height:auto; margin-bottom:14px; }
@@ -429,16 +435,18 @@
       <div class="sec-head"><h2>Any more photos from your year?</h2></div>
       <div class="photos"><label class="addph">${ADD}<input type="file" id="extraIn" accept="image/*" multiple></label><div class="thumbs" id="extraThumbs"></div></div>
     </section>
+    <p class="todo" id="todo" aria-live="polite"></p>
     <div class="nav"><button type="button" class="btn main" id="send">Send it in</button></div>
     <p id="status" role="status"></p>`;
 
   const secOf = k => SECTIONS.findIndex(s => s.keys.includes(k));
-  const countIn = si => SECTIONS[si].keys.filter(k => chosen.has(k)).length;
   const has = k => (ans[k] || '').trim() || (photos[k] || []).length || voices[k];
+  const answered = k => chosen.has(k) && !!has(k);
+  const countIn = si => SECTIONS[si].keys.filter(answered).length;
 
   function refresh() {
     document.querySelectorAll('.qrow').forEach(row => {
-      const k = row.dataset.k, on = chosen.has(k), full = countIn(secOf(k)) >= MAX;
+      const k = row.dataset.k, on = chosen.has(k), full = false;
       row.classList.toggle('open', on);
       row.querySelector('.qbody').hidden = !on;
       const h = row.querySelector('.qhead');
@@ -448,16 +456,24 @@
     let done = 0;
     SECTIONS.forEach((s, si) => {
       const n = countIn(si);
-      const ok = n >= 1 && s.keys.filter(k => chosen.has(k)).every(has);
+      const ok = n >= 1;
       $('cnt-' + si).textContent = 'Pick 1 or more';
       $('cnt-' + si).classList.toggle('ok', ok);
       if (ok) done++;
     });
     if (rated) done++;
+    // What's still needed, always visible above the Send button.
+    const need = SECTIONS.map((s, si) => countIn(si) ? null : [s.t, 'sec-' + si]).filter(Boolean);
+    if (!rated) need.push(['Your rating', 'sec-rate']);
+    const td = $('todo');
+    td.classList.toggle('ok', !need.length);
+    td.innerHTML = need.length ? 'Still needed: ' + need.map(([t, id]) => `<button type="button" data-jump="${id}">${esc(t)}</button>`).join(', ') : 'All set. Press Send it in.';
     save();
   }
 
   $('form').addEventListener('click', e => {
+    const j = e.target.closest('[data-jump]');
+    if (j) { $(j.dataset.jump).scrollIntoView({ behavior:'smooth', block:'start' }); return; }
     const h = e.target.closest('.qhead'); if (!h || h.disabled) return;
     const k = h.parentElement.dataset.k;
     if (rec && rec.k === k) stopRec();
@@ -556,7 +572,7 @@
   async function flashSaved() {
     if (!me) return;
     clearTimeout(toastA); clearTimeout(toastB);
-    const t = $('toast'); t.classList.remove('ok'); $('toastText').textContent = 'Saving…'; t.classList.add('on');
+    const t = $('toast'); clearTimeout(errT); t.classList.remove('ok', 'err'); $('toastText').textContent = 'Saving…'; t.classList.add('on');
     save(); clearTimeout(mediaTimer);
     await idbSet('media', { me, voices, photos, extra });
     toastA = setTimeout(() => { $('toastText').textContent = 'Saved'; t.classList.add('ok'); }, 350);
@@ -568,12 +584,17 @@
   // ───────── send ─────────
   function problem() {
     for (let si = 0; si < SECTIONS.length; si++) {
-      if (countIn(si) === 0) return { msg:`Pick at least one in “${SECTIONS[si].t}”.`, el:$('sec-' + si) };
-      const empty = SECTIONS[si].keys.find(k => chosen.has(k) && !has(k));
-      if (empty) return { msg:`Add something to “${Q[empty]}” or close it.`, el:document.querySelector(`.qrow[data-k="${empty}"]`) };
+      if (countIn(si) === 0) return { msg:`Answer at least one in “${SECTIONS[si].t}”`, el:$('sec-' + si) };
     }
-    if (!rated) return { msg:'Slide your rating for the year.', el:$('sec-rate') };
+    if (!rated) return { msg:'Slide your rating for the year', el:$('sec-rate') };
     return null;
+  }
+  let errT;
+  function showProblem(p) {
+    const t = $('toast'); clearTimeout(toastA); clearTimeout(toastB); clearTimeout(errT);
+    t.classList.remove('ok'); t.classList.add('err', 'on'); $('toastText').textContent = p.msg;
+    errT = setTimeout(() => t.classList.remove('on', 'err'), 4500);
+    p.el.scrollIntoView({ behavior:'smooth', block:'start' });
   }
 
   function playMail() {
@@ -596,9 +617,9 @@
   const sentSteps = new Set();
   function buildSteps() {
     const main = { name: me, part: true, rate: String(rateEl.value), rate_why: $('t_why').value };
-    Object.keys(Q).filter(k => k !== 'rate').forEach(k => { main[k] = chosen.has(k) ? (ans[k] || '') : ''; });
+    Object.keys(Q).filter(k => k !== 'rate').forEach(k => { main[k] = answered(k) ? (ans[k] || '') : ''; });
     const steps = [{ id: 'main', body: main }];
-    chosen.forEach(k => {
+    [...chosen].filter(answered).forEach(k => {
       if (voices[k]) steps.push({ id: 'v:' + k, body: { name: me, part: true, voices: { [k]: voices[k] } } });
       if ((photos[k] || []).length) steps.push({ id: 'p:' + k, body: { name: me, part: true, photos: { [k]: photos[k] } } });
     });
@@ -616,7 +637,7 @@
     const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     let html = '';
     SECTIONS.forEach(sec => {
-      const items = sec.keys.filter(k => chosen.has(k));
+      const items = sec.keys.filter(answered);
       if (!items.length) return;
       html += `<li class="sect label">${esc(sec.t)}</li>` + items.map(k => {
         const tags = [(ans[k] || '').trim() ? 'Text' : '', voices[k] ? 'Voice' : '', (photos[k] || []).length ? plural(photos[k].length, 'photo') : ''].filter(Boolean).join(' · ');
@@ -634,7 +655,7 @@
 
   $('send').onclick = () => {
     const p = problem();
-    if (p) { $('status').textContent = p.msg; p.el.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+    if (p) { $('status').textContent = ''; showProblem(p); return; }
     $('status').textContent = '';
     openReview();
   };
