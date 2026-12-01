@@ -135,6 +135,7 @@
   #toast.err { color:var(--ink); border-color:var(--ink); max-width:92vw; text-transform:none; letter-spacing:.02em; font-size:14px; }
   #status { min-height:1.4em; margin-top:16px; color:var(--muted); font-size:15px; }
   #s-done { padding-top:8vh; }
+  .warn { margin-top:6px; max-width:440px; font-size:16px; }
   .thanks-pic { display:block; width:100px; height:auto; margin-bottom:14px; }
 
   /* letter → fold in three → envelope */
@@ -241,6 +242,7 @@
   <section id="s-done" hidden>
     <img id="thanksPic" class="thanks-pic" alt="" hidden>
     <h1 id="thanks">Thank you</h1>
+    <p class="lede warn">Once everyone’s is sent in, I’m going to start working ASAP to get this out, but feel free to edit until then below :)</p>
     <div class="nav"><button type="button" class="btn" id="again">Edit my answers</button></div>
   </section>
 
@@ -307,6 +309,7 @@
   const ans = {};      // key -> text
   const photos = {};   // key -> [dataURL]
   const voices = {};   // key -> audio dataURL
+  const saved = {};    // key -> { v, p }: voice / photos already saved on the server (when editing)
   let extra = [];
 
   // ───────── light / dark ─────────
@@ -440,7 +443,7 @@
     <p id="status" role="status"></p>`;
 
   const secOf = k => SECTIONS.findIndex(s => s.keys.includes(k));
-  const has = k => (ans[k] || '').trim() || (photos[k] || []).length || voices[k];
+  const has = k => (ans[k] || '').trim() || (photos[k] || []).length || voices[k] || (saved[k] && (saved[k].v || saved[k].p));
   const answered = k => chosen.has(k) && !!has(k);
   const countIn = si => SECTIONS[si].keys.filter(answered).length;
 
@@ -509,7 +512,8 @@
     if (!window.MediaRecorder || !navigator.mediaDevices) { box.innerHTML = ''; clip.innerHTML = ''; return; }
     if (rec && rec.k === k) { box.innerHTML = `<button type="button" class="mic stop" data-v="stop" aria-label="Stop recording">${STOP}</button><span class="vnote" data-t>0:00</span>`; clip.innerHTML = '<span class="vnote" style="font:13px var(--label);color:var(--muted)">Recording. Keep this page open and on screen.</span>'; return; }
     else box.innerHTML = `<button type="button" class="mic" data-v="start" aria-label="${voices[k] ? 'Re-record voice message' : 'Record a voice message'}">${MIC}</button><span class="vnote">${voices[k] ? 're-record' : 'voice ' + MAXSEC + 's'}</span>`;
-    clip.innerHTML = voices[k] ? `<audio controls src="${voices[k]}"></audio><button type="button" data-v="del">Remove</button>` : '';
+    const sv = saved[k] && !voices[k] ? [saved[k].v ? 'voice message' : '', saved[k].p ? 'photos' : ''].filter(Boolean).join(' and ') : '';
+    clip.innerHTML = voices[k] ? `<audio controls src="${voices[k]}"></audio><button type="button" data-v="del">Remove</button>` : (sv ? `<span class="vnote" style="font:13px var(--label);color:var(--muted)">Your ${sv} saved ✓. Add new ones to replace.</span>` : '');
   }
   async function startRec(row) {
     const k = row.dataset.k;
@@ -640,7 +644,7 @@
       const items = sec.keys.filter(answered);
       if (!items.length) return;
       html += `<li class="sect label">${esc(sec.t)}</li>` + items.map(k => {
-        const tags = [(ans[k] || '').trim() ? 'Text' : '', voices[k] ? 'Voice' : '', (photos[k] || []).length ? plural(photos[k].length, 'photo') : ''].filter(Boolean).join(' · ');
+        const tags = [(ans[k] || '').trim() ? 'Text' : '', voices[k] ? 'Voice' : (saved[k] && saved[k].v ? 'Saved voice' : ''), (photos[k] || []).length ? plural(photos[k].length, 'photo') : (saved[k] && saved[k].p ? 'Saved photos' : '')].filter(Boolean).join(' · ');
         return `<li class="q"><span>${esc(Q[k])}</span><span class="tags">${tags}</span></li>`;
       }).join('');
     });
@@ -693,11 +697,38 @@
     window.onbeforeunload = null;
     $('send').disabled = false;
   }
-  $('again').onclick = () => {
+  function showDone() {
+    $('thanks').innerHTML = `Thank you, <span style="color:${COLORS[me]}">${esc(me)}</span>. ily`;
+    $('thanksPic').src = `assets/images/people/thanks-${me.toLowerCase()}.jpg`; $('thanksPic').hidden = false;
+    $('s-intro').hidden = true; $('form').hidden = true; $('s-done').hidden = false;
+    window.scrollTo(0, 0);
+  }
+  // Open the form again with the colored photo already in place.
+  function openEdit() {
+    if (!started) {
+      started = true;
+      $('start').disabled = true; $('nameIn').disabled = true; $('caret').disabled = true; $('group').classList.add('locked');
+      const [cx, cy] = SPOTS[me];
+      $('col').style.transitionDuration = '0s';
+      $('col').style.clipPath = `ellipse(160% 160% at ${cx}% ${cy}%)`;
+    }
     $('s-done').hidden = true; $('s-intro').hidden = false; $('form').hidden = false;
     $('sec-0').scrollIntoView();
-  };
+  }
+  $('again').onclick = openEdit;
 
+  // Fill the form from what this person already sent (used by their personal edit link).
+  function hydrate(row) {
+    Object.keys(Q).filter(k => k !== 'rate').forEach(k => {
+      const txt = String(row[k] || ''), v = !!String(row['voice_' + k] || '').trim(), ph = !!String(row['photo_' + k] || '').trim();
+      if (!txt && !v && !ph) return;
+      chosen.add(k); ans[k] = txt; saved[k] = { v, p: ph };
+      const ta = document.querySelector(`.qrow[data-k="${k}"] textarea`); if (ta) ta.value = txt;
+    });
+    if (row.rate !== '' && row.rate != null) { rateEl.value = row.rate; setRate(); $('t_why').value = row.rate_why || ''; }
+    document.querySelectorAll('.qrow').forEach(renderVoice);
+    refresh();
+  }
   // ───────── draft: reloads bring back name, picks, text and rating (not photos) ─────────
   // Voice messages and photos are too big for localStorage, so they live in IndexedDB.
   const idb = new Promise(res => { try { const r = indexedDB.open('yearend', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
@@ -715,7 +746,7 @@
     try { localStorage.setItem(DK, JSON.stringify({ me, started, chosen:[...chosen], ans, rated, rate:rateEl.value, why:$('t_why').value })); } catch {}
   }
   (function restore() {
-    if (location.hash === '#reveal') return;
+    if (location.hash === '#reveal' || /^#me=/.test(location.hash)) return;
     let d; try { d = JSON.parse(localStorage.getItem(DK) || 'null'); } catch {}
     if (!d || !PEOPLE.includes(d.me)) return;
     pick(d.me, true);
@@ -749,6 +780,16 @@
     renderThumbs($('extraThumbs'), extra);
     refresh();
   });
+
+  // Personal link: year-end.html#me=Name opens that person's thank-you page, with their answers ready to edit.
+  (async function deepLink() {
+    const m = /^#me=([A-Za-z]+)/.exec(location.hash); if (!m) return;
+    const n = PEOPLE.find(p => p.toLowerCase() === m[1].toLowerCase()); if (!n) return;
+    try { localStorage.removeItem(DK); } catch {} idbDel('media');
+    pick(n, true);
+    let row; try { row = (await (await fetch(ENDPOINT)).json()).find(r => r.name === n); } catch {}
+    if (row) { hydrate(row); showDone(); }
+  })();
 
   // ───────── the issue: hidden until you open the page with #reveal ─────────
   const ORDER = [].concat(...SECTIONS.map(s => s.keys), 'rate');
