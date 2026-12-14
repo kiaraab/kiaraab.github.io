@@ -143,6 +143,11 @@ a{color:inherit}
 .wchip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 14px 4px 4px;font-size:15px;cursor:pointer;min-height:44px}
 .wchip img{width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c)}
 .wchip.all{padding:4px 16px}
+.pf{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 0 14px;padding:2px 0}.pf::-webkit-scrollbar{display:none}
+.pfc{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 13px 3px 3px;font:500 14px/1 var(--sans);cursor:pointer;min-height:40px;-webkit-tap-highlight-color:transparent}
+.pfc img{width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c)}
+.pfc.all{padding:3px 15px}.pfc[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pfe{color:var(--muted);font-size:14px;margin:6px 0}
 .wchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .coverpic{position:relative;margin:0;border:1px solid var(--line);background:var(--bg2)}
 .coverpic img{width:100%;height:auto}
@@ -541,7 +546,7 @@ body{font-size:16px}
 
 body{background:#fff;color:#111;font-size:11.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 :root{--bg:#fff;--card:#fff}
-.kdr,.cm,.cmb,.nbtn,.np,.ws,.lb-tag,.bar,.themebtn,.follow,.vctl,.vrow,.hear,.keep,.fpill,#toast,.lb,.chap ol,.alt summary,.prfhide{display:none!important}
+.pf,.pfe,.kdr,.cm,.cmb,.nbtn,.np,.ws,.lb-tag,.bar,.themebtn,.follow,.vctl,.vrow,.hear,.keep,.fpill,#toast,.lb,.chap ol,.alt summary,.prfhide{display:none!important}
 .alt{display:block}.alt>*{display:block}
 .vn{border:0;padding:0;background:none}
 .vlab{margin-top:0}
@@ -856,7 +861,7 @@ function renderIssue() {
   // photos: every photo in the issue, as one collage
   D.wall.forEach(p => PH[p.f] = p);
   h += `<section class="chap wrap" id="ch-wall"><div class="chin"><h2>photos</h2></div></section>
-  <section class="sec wrap" id="q-wall" style="padding-top:28px"><div class="collage" id="collage"></div></section>`;
+  <section class="sec wrap" id="q-wall" style="padding-top:28px"><div class="pf" id="pf" role="group" aria-label="Photos with"></div><div class="collage" id="collage"></div><p class="pfe" id="pfe" hidden>No photos with all of them tagged yet.</p></section>`;
   chips = chips + `<a href="#ch-wall" data-s="ch-wall">Photos</a>`;
   $('issue').innerHTML = h;
   $('chips').innerHTML = chips;
@@ -1226,11 +1231,17 @@ $('lbTagG').addEventListener('click', async e => {
   finally { b.removeAttribute('aria-busy'); }
 });
 const upl = id => id.split('_')[0].toLowerCase();
+const PF = new Set();
+document.addEventListener('click', e => { const b = e.target.closest('.pfc'); if (!b) return; const w = b.dataset.pf; if (w === 'all') PF.clear(); else if (PF.has(w)) PF.delete(w); else PF.add(w); paintTagged(); });
 function paintTagged() {
   const f = follow;
-  const ids = Object.keys(PH).filter(id => f === 'all' || upl(id) === f || PH[id].who === f || tagsOf(id).includes(f));
+  const ids = Object.keys(PH).filter(id => (f === 'all' || upl(id) === f || PH[id].who === f || tagsOf(id).includes(f)) && [...PF].every(w => tagsOf(id).includes(w)));
+  const pf = $('pf');
+  if (pf && !pf.firstChild) pf.innerHTML = `<button type="button" class="pfc all" data-pf="all" aria-pressed="true">All</button>` + D.people.map(p => `<button type="button" class="pfc" data-pf="${p.id}" aria-pressed="false" style="${cv(p.id)}"><img src="${av(p.id)}" alt="" width="32" height="32">${esc(p.name)}</button>`).join('');
+  if (pf) pf.querySelectorAll('.pfc').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pf === 'all' ? !PF.size : PF.has(b.dataset.pf))));
+  const pfe = $('pfe'); if (pfe) pfe.hidden = !!ids.length;
   GROUPS.wall = ids;
-  const sig = f + '|' + ids.join(',');
+  const sig = f + '|' + [...PF].join() + '|' + ids.join(',');
   const box = $('collage');
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
