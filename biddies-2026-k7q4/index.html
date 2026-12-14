@@ -143,10 +143,17 @@ a{color:inherit}
 .wchip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 14px 4px 4px;font-size:15px;cursor:pointer;min-height:44px}
 .wchip img{width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c)}
 .wchip.all{padding:4px 16px}
-.pf{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 0 14px;padding:2px 0}.pf::-webkit-scrollbar{display:none}
-.pfc{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 13px 3px 3px;font:500 14px/1 var(--sans);cursor:pointer;min-height:40px;-webkit-tap-highlight-color:transparent}
-.pfc img{width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c)}
-.pfc.all{padding:3px 15px}.pfc[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pf{position:relative;margin:0 0 14px;z-index:5}
+.pfb{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;min-height:42px;font:600 14px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pfb svg{flex:none}.pfb .pfn{color:var(--muted);font-weight:500}.pfb[aria-expanded=true] .chev{transform:rotate(180deg)}
+.pfb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pfb.on .pfn{color:inherit;opacity:.7}
+.pfm{position:absolute;left:0;top:calc(100% + 6px);width:min(260px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column}
+.pfm[hidden]{display:none}
+.pfc{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);border-radius:10px;padding:6px 8px;font:500 15px/1 var(--sans);cursor:pointer;min-height:44px;text-align:left;-webkit-tap-highlight-color:transparent}
+.pfc img{width:30px;height:30px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c)}
+.pfc .ck{margin-left:auto;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center}
+.pfc[aria-pressed=true] .ck{background:var(--ink);border-color:var(--ink)}.pfc[aria-pressed=true] .ck::after{content:"";width:9px;height:5px;border:2px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.pfc.all{font-weight:600;border-bottom:1px solid var(--line);border-radius:10px 10px 0 0;margin-bottom:4px}
 .pfe{color:var(--muted);font-size:14px;margin:6px 0}
 .wchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .coverpic{position:relative;margin:0;border:1px solid var(--line);background:var(--bg2)}
@@ -1237,13 +1244,14 @@ $('lbTagG').addEventListener('click', async e => {
   finally { b.removeAttribute('aria-busy'); }
 });
 const upl = id => id.split('_')[0].toLowerCase();
+document.addEventListener('click', e => { const t = e.target.closest('#pfB'), m = $('pfM'); if (t) { const o = m.hidden; m.hidden = !o; t.setAttribute('aria-expanded', o); return; } if (m && !m.hidden && !e.target.closest('#pfM')) { m.hidden = true; $('pfB').setAttribute('aria-expanded', 'false'); } });
 document.addEventListener('click', e => { const b = e.target.closest('.pfc'); if (!b) return; const w = b.dataset.pf; if (w === 'all') PF.clear(); else if (PF.has(w)) PF.delete(w); else PF.add(w); paintTagged(); });
 function paintTagged() {
   const f = follow;
   const ids = Object.keys(PH).filter(id => (f === 'all' || upl(id) === f || PH[id].who === f || tagsOf(id).includes(f)) && [...PF].every(w => tagsOf(id).includes(w)));
   const pf = $('pf');
-  if (pf && !pf.firstChild) pf.innerHTML = `<button type="button" class="pfc all" data-pf="all" aria-pressed="true">All</button>` + D.people.map(p => `<button type="button" class="pfc" data-pf="${p.id}" aria-pressed="false" style="${cv(p.id)}"><img src="${av(p.id)}" alt="" width="32" height="32">${esc(p.name)}</button>`).join('');
-  if (pf) pf.querySelectorAll('.pfc').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pf === 'all' ? !PF.size : PF.has(b.dataset.pf))));
+  if (pf && !pf.firstChild) pf.innerHTML = `<button type="button" class="pfb" id="pfB" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="pfL">Everyone</span><span class="pfn" id="pfN"></span><svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><div class="pfm" id="pfM" hidden><button type="button" class="pfc all" data-pf="all" aria-pressed="true">Everyone<span class="ck"></span></button>` + D.people.map(p => `<button type="button" class="pfc" data-pf="${p.id}" aria-pressed="false" style="${cv(p.id)}"><img src="${av(p.id)}" alt="" width="30" height="30">${esc(p.name)}<span class="ck"></span></button>`).join('') + `</div>`;
+  if (pf) { pf.querySelectorAll('.pfc').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pf === 'all' ? !PF.size : PF.has(b.dataset.pf)))); $('pfL').textContent = PF.size ? [...PF].map(w => P[w].name).join(' + ') : 'Everyone'; $('pfN').textContent = ids.length; $('pfB').classList.toggle('on', !!PF.size); }
   const pfe = $('pfe'); if (pfe) pfe.hidden = !!ids.length;
   GROUPS.wall = ids;
   const sig = f + '|' + [...PF].join() + '|' + ids.join(',');
