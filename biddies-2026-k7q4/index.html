@@ -448,6 +448,16 @@ html.ro .cm-f{display:none}
 .shr .sw{display:inline-flex;vertical-align:middle}
 .shr .sw img{width:18px;height:18px;border-radius:50%;object-fit:cover;margin-left:-4px;border:1.5px solid var(--bg2)}
 
+.cm-l .cm-ed{border:0;background:none;color:var(--muted);font-size:12.5px;padding:2px 4px;cursor:pointer;text-decoration:underline;margin-left:auto}
+.cm-l .cm-ed + .cm-del{margin-left:0}
+.cm-edt{font-size:12px;color:var(--muted)}
+.cm-edf{grid-column:2}
+.cm-edf textarea{width:100%;box-sizing:border-box;border:1px solid var(--ink);border-radius:12px;padding:8px 10px;font:16px/1.4 var(--sans);background:var(--card);color:var(--ink);resize:vertical}
+.cm-edf div{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.cm-ec{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:0 14px;min-height:34px;font:700 14px/1 var(--sans);cursor:pointer}
+
+.cf{position:fixed;width:7px;height:7px;z-index:80;pointer-events:none;border-radius:1px}
+
 /* tags */
 .lb-with{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:rgba(255,255,255,.75);margin-top:5px}
 .lb-with img{width:20px!important;height:20px!important;border-radius:50%;object-fit:cover;margin-left:-4px;border:1.5px solid #0d0d0b}
@@ -592,7 +602,6 @@ a{text-decoration:none}
       <div class="c-body">
         <p class="letter" id="letter"></p>
         <div class="follow">
-          <p>Read everyone, or follow one biddie through the whole issue.</p>
           <div class="who-row" id="whoRow"></div>
         </div>
       </div>
@@ -611,11 +620,8 @@ a{text-decoration:none}
 
   <section class="keep" id="keep" aria-labelledby="keepH">
     <div class="wrap">
-      <span class="tab">Keep it</span>
-      <h2 id="keepH">Save the whole issue</h2>
-      <p class="muted" style="max-width:60ch;margin:0">The full newsletter as a printable PDF, plus a one-page Biddies Wrapped to print or post.</p>
+      <h2 id="keepH">Save</h2>
       <div class="kgrid" id="kgrid"></div>
-      <p class="knote" id="knote">Want just one photo? Tap it to open it full size, then press and hold (or use Save photo).</p>
     </div>
   </section>
 </main>
@@ -626,7 +632,6 @@ a{text-decoration:none}
 <div class="ws" id="ws" role="dialog" aria-modal="true" aria-labelledby="wsT" hidden>
   <div class="ws-c">
     <h3 id="wsT">Which biddie are you?</h3>
-    <p>So your kudos and comments show up with your name. This device will remember.</p>
     <div class="ws-g" id="wsG"></div>
     <button type="button" class="ws-x" id="wsX">Not now</button>
   </div>
@@ -701,7 +706,7 @@ function voiceBlock(vid, who, label) {
       <span class="vtime num">0:00 / ${fmt(v.dur)}</span>
       <button type="button" class="vspeed" aria-label="Playback speed">1×</button>
     </div>
-    <p class="vlab"><span>${label ? esc(label) + ', w' : 'W'}ord for word</span><span class="prfhide">Tap any word to jump there</span></p>
+    ${label ? `<p class="vlab"><span>${esc(label)}</span></p>` : ''}
     <p class="tx">${words}</p>
   </div>`;
 }
@@ -909,7 +914,7 @@ function capLB() {
   $('lbCount').textContent = (lbI + 1) + ' / ' + lbG.length;
   const touch = matchMedia('(hover: none)').matches;
   const tg = tagsOf(id);
-  $('lbCap').innerHTML = `<img src="${av(p.who)}" alt="" width="26" height="26"><div><span>${esc(capText(p))}</span>${tg.length ? `<span class="lb-with">With ${tg.map(w => `<img src="${av(w)}" alt="">`).join('')} ${esc(tg.map(w => P[w].name).join(', '))}</span>` : ''}${touch ? '<span class="hint">Press and hold the photo to save it</span>' : ''}</div>`;
+  $('lbCap').innerHTML = `<img src="${av(p.who)}" alt="" width="26" height="26"><div><span>${esc(capText(p))}</span>${tg.length ? `<span class="lb-with">With ${tg.map(w => `<img src="${av(w)}" alt="">`).join('')} ${esc(tg.map(w => P[w].name).join(', '))}</span>` : ''}</div>`;
   if (!$('lbTag').hidden) paintTagPanel();
   $('lbOpen').href = 'p/' + id + '.jpg';
   $('lbPrev').disabled = lbI === 0; $('lbNext').disabled = lbI === lbG.length - 1;
@@ -945,7 +950,7 @@ async function saveFile(url, name, btn) {
   } finally { if (btn) btn.removeAttribute('aria-busy'); }
 }
 function renderKeep() {
-  $('kgrid').innerHTML = D.keep.map(k => `<div class="kc${k.img ? ' wide' : ''}">${k.img ? `<a class="kprev" href="${esc(k.img)}" target="_blank" rel="noopener"><img src="${esc(k.img)}" alt="Preview of the one-page Biddies Wrapped" width="816" height="1056" loading="lazy"></a>` : ''}<div class="kt"><h3>${esc(k.title)}</h3><p>${esc(k.desc)}</p><div class="kbs">${k.btns.map(b => `<a class="kbtn${b.sec ? ' sec' : ''}" href="${esc(b.url)}" target="_blank" rel="noopener" data-save="${esc(b.url)}" data-name="${esc(b.name)}">${esc(b.label)}</a>`).join('')}</div></div></div>`).join('');
+  $('kgrid').innerHTML = D.keep.map(k => `<div class="kc${k.img ? ' wide' : ''}">${k.img ? `<a class="kprev" href="${esc(k.img)}" target="_blank" rel="noopener"><img src="${esc(k.img)}" alt="Preview of the one-page Biddies Wrapped" width="816" height="1056" loading="lazy"></a>` : ''}<div class="kt"><div class="kbs">${k.btns.map(b => `<a class="kbtn${b.sec ? ' sec' : ''}" href="${esc(b.url)}" target="_blank" rel="noopener" data-save="${esc(b.url)}" data-name="${esc(b.name)}">${esc(b.label)}</a>`).join('')}</div></div></div>`).join('');
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-save]'); if (!a || !DL) return; e.preventDefault(); saveFile(a.dataset.save, a.dataset.name, a); });
 
@@ -1010,7 +1015,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener && matchMedia('(pref
 new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 $('themeBtn').onclick = () => { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('db26-theme', t); } catch (e) {} syncTheme(); };
 try { renderTop(); renderIssue(); paintTagged(); renderKeep(); navWatch(); balance(); if (waveRO) document.querySelectorAll('.wave').forEach(w => waveRO.observe(w)); } catch (err) { console.error(err); }
-(async () => { try { if (window.claude && window.claude.use) DL = await window.claude.use('downloads'); } catch (e) { DL = null; } if (!DL) $('knote').textContent = 'Each button opens the file in a new tab, where you can save, print or share it. For one photo, tap it to open it full size, then press and hold to save.'; })();
+(async () => { try { if (window.claude && window.claude.use) DL = await window.claude.use('downloads'); } catch (e) { DL = null; } })();
 
 /* ---------- kudos + comments (shared, via db) ---------- */
 const store = {
@@ -1072,11 +1077,22 @@ document.addEventListener('click', async e => {
   BUSY.add(k); b.setAttribute('aria-busy', 'true');
   try {
     if (on) await ref.delete();
-    else { await ref.set({ target: k, who: me, t: Date.now(), dev: DEV }); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    else { confetti(b); await ref.set({ target: k, who: me, t: Date.now(), dev: DEV }); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   } catch (err) { dbFail(err, 'kudos'); }
   finally { BUSY.delete(k); b.removeAttribute('aria-busy'); }
 });
 
+function confetti(el) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = el.getBoundingClientRect(), cx = r.left + 20, cy = r.top + r.height / 2, cols = ['#d6246e', '#b98600', '#9068c8', '#76a313', '#2f9fc4'];
+  for (let i = 0; i < 18; i++) {
+    const d = document.createElement('i'); d.className = 'cf';
+    d.style.cssText = `left:${cx}px;top:${cy}px;background:${cols[i % 5]};${i % 3 ? '' : 'border-radius:50%;'}`;
+    document.body.appendChild(d);
+    const ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 45, dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist - 20;
+    d.animate([{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + 40}px)) rotate(${Math.random() * 540 - 270}deg)`, opacity: 0 }], { duration: 700 + Math.random() * 400, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => d.remove();
+  }
+}
 const ago = t => { const s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + 'm'; if (s < 86400) return Math.floor(s / 3600) + 'h'; return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 function paintComments() {
   const by = {}; CMS.forEach(c => (by[c.sec] = by[c.sec] || []).push(c));
@@ -1090,16 +1106,17 @@ function paintComments() {
     list.forEach((c, i) => {
       let li = have[c.id]; delete have[c.id];
       const isRep = !!(c.parent && ids.has(c.parent));
-      const sig = [c.who, c.text, c.pend, ME, OWNER, isRep].join('|');
+      const sig = [c.who, c.text, c.pend, ME, OWNER, isRep, c.edited].join('|');
       if (!li) { li = document.createElement('li'); li.dataset.id = c.id; }
       if (li.dataset.sig !== sig) {
         li.dataset.sig = sig; li.setAttribute('style', cv(c.who)); li.classList.toggle('pend', !!c.pend); li.classList.toggle('reply', isRep);
         const ro = rootEl.classList.contains('ro');
-        li.innerHTML = `<img src="${av(c.who)}" alt="" width="32" height="32"><div class="cm-who"><b></b><time></time>${!ro && !isRep ? '<button type="button" class="cm-rp">Reply</button>' : ''}${(c.dev === DEV || OWNER) && !ro ? '<button type="button" class="cm-del">Delete</button>' : ''}</div><p></p>`;
+        li.innerHTML = `<img src="${av(c.who)}" alt="" width="32" height="32"><div class="cm-who"><b></b><time></time>${!ro && !isRep ? '<button type="button" class="cm-rp">Reply</button>' : ''}${c.dev === DEV && !ro ? '<button type="button" class="cm-ed">Edit</button>' : ''}${(c.dev === DEV || OWNER) && !ro ? '<button type="button" class="cm-del">Delete</button>' : ''}</div><p></p>`;
         li.querySelector('b').textContent = P[c.who].name;
         li.querySelector('p').textContent = c.text;
+        if (c.edited) li.querySelector('time').after(Object.assign(document.createElement('small'), { className: 'cm-edt', textContent: 'edited' }));
       }
-      const tm = li.querySelector('time'); tm.textContent = ago(c.t); tm.dateTime = new Date(c.t).toISOString();
+      const tm = li.querySelector('time'); tm.textContent = c.pend ? 'Saving…' : ago(c.t); tm.dateTime = new Date(c.t).toISOString();
       if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i] || null);
     });
     Object.values(have).forEach(li => li.remove());
@@ -1115,6 +1132,19 @@ function openThread(sec, focus) {
 document.addEventListener('click', e => {
   const b = e.target.closest('.cmb'); if (b) { const box = document.querySelector(`.cm[data-sec="${CSS.escape(b.dataset.c)}"]`); const open = box.hidden; box.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open && !rootEl.classList.contains('ro')) box.querySelector('textarea').focus({ preventScroll: true }); return; }
   const r = e.target.closest('.cm-rp'); if (r) { const li = r.closest('li'), box = r.closest('.cm'), f = box.querySelector('.cm-f'); f.dataset.parent = li.dataset.id; const rp = box.querySelector('.cm-rep'); rp.hidden = false; rp.querySelector('span').textContent = 'Replying to ' + li.querySelector('b').textContent; f.querySelector('textarea').focus(); return; }
+  const ed = e.target.closest('.cm-ed');
+  if (ed && DB) {
+    const li = ed.closest('li'), c = CMS.find(z => z.id === li.dataset.id); if (!c || li.querySelector('.cm-edf')) return;
+    const p = li.querySelector('p'); p.hidden = true;
+    const f = document.createElement('form'); f.className = 'cm-edf';
+    f.innerHTML = '<textarea rows="2" maxlength="1000" aria-label="Edit comment"></textarea><div><button type="button" class="cm-ec">Cancel</button><button type="submit" class="cm-go">Save</button></div>';
+    p.after(f); const ta = f.querySelector('textarea'); ta.value = c.text; ta.focus();
+    f.querySelector('.cm-ec').onclick = () => { f.remove(); p.hidden = false; };
+    f.onsubmit = async ev => { ev.preventDefault(); const t = ta.value.trim().slice(0, 1000); if (!t) return; const sv = f.querySelector('.cm-go'); sv.disabled = true; sv.textContent = 'Saving…';
+      const doc = { sec: c.sec, who: c.who, text: t, t: c.t, dev: c.dev, edited: true }; if (c.parent) doc.parent = c.parent;
+      try { await DB.doc('comments/' + c.id).set(doc); f.remove(); p.hidden = false; } catch (err) { sv.disabled = false; sv.textContent = 'Save'; dbFail(err, 'comments'); } };
+    return;
+  }
   const x = e.target.closest('.cm-x'); if (x) { const box = x.closest('.cm'); delete box.querySelector('.cm-f').dataset.parent; box.querySelector('.cm-rep').hidden = true; }
 });
 
@@ -1137,7 +1167,7 @@ function paintNotes() {
   $('nBd').textContent = unread ? String(unread > 99 ? '99+' : unread) : '';
   $('nBtn').setAttribute('aria-label', unread ? unread + ' new notifications' : 'Notifications');
   if ($('np').hidden) return;
-  $('npSub').textContent = ME ? `Comments, replies and kudos on ${P[ME].name}'s posts.` : '';
+  $('npSub').textContent = '';
   $('npL').innerHTML = list.length ? list.map((n, i) => `<li class="${n.t > (+$('np').dataset.seen || 0) ? 'new' : ''}" style="${cv(n.who)}"><button type="button" data-i="${i}"><img src="${av(n.who)}" alt=""><span><b>${esc(P[n.who].name)}</b> ${n.kind === 'kudos' ? 'gave kudos to your ' : n.kind === 'reply' ? 'replied to your comment on ' : 'commented on your '}${esc(postName(n.sec))}${n.text ? `<span class="q">“${esc(n.text)}”</span>` : ''}</span><small>${esc(ago(n.t))}</small></button></li>`).join('') : '<li style="padding:10px 4px;color:var(--muted);font-size:14px">Nothing yet. Kudos and comments on your posts will show up here.</li>';
   $('npL').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const n = list[+b.dataset.i]; $('np').hidden = true; $('nBtn').setAttribute('aria-expanded', 'false'); if (follow !== 'all') setFollow('all', false); const box = n.kind === 'kudos' ? null : openThread(n.sec, false); const el = box || document.querySelector(`.kd[data-k="${CSS.escape(n.sec)}"]`); if (el) el.closest('.ans, .vote').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 }
@@ -1166,14 +1196,14 @@ document.addEventListener('submit', async e => {
   if (!text || go.dataset.busy) return;
   const me = await needMe(); if (!me) return;
   const sec = f.closest('.cm').dataset.sec, id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-  go.dataset.busy = '1'; go.disabled = true;
+  go.dataset.busy = '1'; go.disabled = true; go.textContent = 'Saving…';
   const doc = { sec, who: me, text, t: Date.now(), dev: DEV }; if (f.dataset.parent) doc.parent = f.dataset.parent;
   try { await DB.doc('comments/' + id).set(doc); ta.value = ''; grow(ta); delete f.dataset.parent; const rp = f.closest('.cm').querySelector('.cm-rep'); if (rp) rp.hidden = true; }
   catch (err) { dbFail(err, 'comments'); }
-  finally { delete go.dataset.busy; go.disabled = !ta.value.trim(); }
+  finally { delete go.dataset.busy; go.textContent = 'Post'; go.disabled = !ta.value.trim(); }
 });
 function cmStatus(msg) { document.querySelectorAll('.cm-s').forEach(p => p.textContent = msg); }
-setInterval(() => document.querySelectorAll('.cm-l time').forEach(t => { const v = Date.parse(t.dateTime); if (v) t.textContent = ago(v); }), 60000);
+setInterval(() => document.querySelectorAll('.cm-l li:not(.pend) time').forEach(t => { const v = Date.parse(t.dateTime); if (v) t.textContent = ago(v); }), 60000);
 
 /* tags: who's in each photo (shared) */
 const TAGS = new Map();  // photo id -> [who...]
@@ -1230,7 +1260,7 @@ meBtns();
     paintTagged(); settle(snap);
   }, dead);
   DB.collection('comments').onSnapshot(snap => {
-    CMS = snap.docs.map(d => { const v = d.data() || {}; return { id: d.id, sec: String(v.sec || ''), who: v.who, text: typeof v.text === 'string' ? v.text.slice(0, 1000) : '', t: Number(v.t) || 0, dev: v.dev, parent: typeof v.parent === 'string' ? v.parent : '', pend: !!(d.metadata && d.metadata.hasPendingWrites) }; }).filter(c => P[c.who] && c.text).sort((a, b) => a.t - b.t);
+    CMS = snap.docs.map(d => { const v = d.data() || {}; return { id: d.id, sec: String(v.sec || ''), who: v.who, text: typeof v.text === 'string' ? v.text.slice(0, 1000) : '', t: Number(v.t) || 0, dev: v.dev, edited: !!v.edited, parent: typeof v.parent === 'string' ? v.parent : '', pend: !!(d.metadata && d.metadata.hasPendingWrites) }; }).filter(c => P[c.who] && c.text).sort((a, b) => a.t - b.t);
     paintComments(); settle(snap);
   }, dead);
 })();
