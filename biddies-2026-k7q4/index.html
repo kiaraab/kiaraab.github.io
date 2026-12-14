@@ -143,7 +143,7 @@ a{color:inherit}
 .wchip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 14px 4px 4px;font-size:15px;cursor:pointer;min-height:44px}
 .wchip img{width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c)}
 .wchip.all{padding:4px 16px}
-.pf{position:relative;margin:0 0 14px;z-index:5}
+.pf{position:relative;margin:0 0 14px;z-index:5}.chrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.chrow .pf{margin:0 0 4px;flex:none}.chrow .pfm{left:auto;right:0}
 .pfb{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;min-height:42px;font:600 14px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pfb svg{flex:none}.pfb .pfn{color:var(--muted);font-weight:500}.pfb[aria-expanded=true] .chev{transform:rotate(180deg)}
 .pfb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pfb.on .pfn{color:inherit;opacity:.7}
@@ -1251,6 +1251,7 @@ function paintTagged() {
   const ids = Object.keys(PH).filter(id => (f === 'all' || upl(id) === f || PH[id].who === f || tagsOf(id).includes(f)) && [...PF].every(w => tagsOf(id).includes(w)));
   const pf = $('pf');
   if (pf && !pf.firstChild) pf.innerHTML = `<button type="button" class="pfb" id="pfB" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="pfL">Everyone</span><span class="pfn" id="pfN"></span><svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><div class="pfm" id="pfM" hidden><button type="button" class="pfc all" data-pf="all" aria-pressed="true">Everyone<span class="ck"></span></button>` + D.people.map(p => `<button type="button" class="pfc" data-pf="${p.id}" aria-pressed="false" style="${cv(p.id)}"><img src="${av(p.id)}" alt="" width="30" height="30">${esc(p.name)}<span class="ck"></span></button>`).join('') + `</div>`;
+  if (pf && !pf.closest('.chrow')) { const ch = [...document.querySelectorAll('.chap')].filter(c => c.compareDocumentPosition(pf) & 4).pop(), h2 = ch && ch.querySelector('h2'); if (h2) { const r = document.createElement('div'); r.className = 'chrow'; h2.before(r); r.append(h2, pf); } }
   if (pf) { pf.querySelectorAll('.pfc').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pf === 'all' ? !PF.size : PF.has(b.dataset.pf)))); $('pfL').textContent = PF.size ? [...PF].map(w => P[w].name).join(' + ') : 'Everyone'; $('pfN').textContent = ids.length; $('pfB').classList.toggle('on', !!PF.size); }
   const pfe = $('pfe'); if (pfe) pfe.hidden = !!ids.length;
   GROUPS.wall = ids;
